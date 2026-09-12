@@ -18,4 +18,15 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+/**
+ * Checks whether all required Cloudinary credentials are present in the environment.
+ * @returns {boolean} True when cloud name, API key, and API secret are configured.
+ */
+export const isCloudinaryConfigured = () =>
+  Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET
+  );
+
 export default cloudinary;
