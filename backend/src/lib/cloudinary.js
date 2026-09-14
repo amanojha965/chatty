@@ -10,7 +10,9 @@ const envPath = path.resolve(__dirname, "../../.env");
 
 dotenv.config({ path: envPath });
 
-console.log("Cloudinary API key loaded:", !!process.env.CLOUDINARY_API_KEY);
+if (process.env.NODE_ENV !== "test") {
+  console.log("Cloudinary API key loaded:", !!process.env.CLOUDINARY_API_KEY);
+}
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
