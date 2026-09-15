@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
 
+/**
+ * Connects to MongoDB using the MONGODB_URI environment variable.
+ * @returns {Promise<import("mongoose").Mongoose>} Active Mongoose connection instance.
+ */
 export const connectDB = async () => {
   try {
     if (!process.env.MONGODB_URI) {
