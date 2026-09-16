@@ -19,3 +19,13 @@ export const connectDB = async () => {
     throw error;
   }
 };
+
+/**
+ * Closes the active MongoDB connection if connected or connecting.
+ * @returns {Promise<void>}
+ */
+export const disconnectDB = async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+};
