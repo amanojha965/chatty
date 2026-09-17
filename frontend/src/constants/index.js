@@ -32,3 +32,17 @@ export const THEMES = [
   "nord",
   "sunset",
 ];
+
+export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+export const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+export const IMAGE_ACCEPT_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+export const MAX_MESSAGE_LENGTH = 5000;
+export const MAX_SEARCH_QUERY_LENGTH = 100;
