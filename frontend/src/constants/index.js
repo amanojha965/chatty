@@ -1,3 +1,4 @@
+/** Supported DaisyUI theme names available in Settings. */
 export const THEMES = [
   "light",
   "dark",
@@ -46,3 +47,13 @@ export const ALLOWED_IMAGE_TYPES = new Set([
 export const IMAGE_ACCEPT_TYPES = "image/png,image/jpeg,image/webp,image/gif";
 export const MAX_MESSAGE_LENGTH = 5000;
 export const MAX_SEARCH_QUERY_LENGTH = 100;
+export const DEFAULT_THEME = "coffee";
+
+/** Curated quick-insert emoji grid for the message composer. */
+export const EMOJI_LIST = [
+  "😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊",
+  "😇", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎",
+  "🤩", "🥳", "🤔", "🤗", "😴", "😮", "😢", "😭",
+  "😡", "👍", "👎", "👏", "🙌", "🙏", "🤝", "❤️",
+  "🔥", "✨", "🎉", "💯", "🚀", "👀", "💬", "✅",
+];
