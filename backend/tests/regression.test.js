@@ -102,9 +102,16 @@ describe("Cookie security and JWT helpers", () => {
       const prodHttpsOpts = getCookieOptions({
         hostname: "chatty.onrender.com",
         secure: false,
-        headers: { "x-forwarded-proto": "https" },
+        headers: { "x-forwarded-proto": "https, http" },
       });
       assert.equal(prodHttpsOpts.secure, true);
+
+      const ipv4LoopbackOpts = getCookieOptions({
+        hostname: "::ffff:127.0.0.1",
+        secure: false,
+        headers: {},
+      });
+      assert.equal(ipv4LoopbackOpts.secure, false);
     } finally {
       process.env.NODE_ENV = prevEnv;
     }
