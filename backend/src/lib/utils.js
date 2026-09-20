@@ -15,9 +15,10 @@ export const getCookieOptions = (req) => {
       ? forwardedProtoHeader.split(",")[0].trim().toLowerCase()
       : "";
   const isHttps = Boolean(req?.secure) || primaryProto === "https";
+  const hostname = typeof req?.hostname === "string" ? req.hostname.toLowerCase() : "";
   const isLocalHost =
-    Boolean(req) &&
-    ["localhost", "127.0.0.1", "::1"].includes(req.hostname);
+    Boolean(hostname) &&
+    ["localhost", "127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(hostname);
 
   const isSecure =
     process.env.NODE_ENV !== "development" && (isHttps || !isLocalHost);
