@@ -9,9 +9,12 @@ const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
  * @returns {import("express").CookieOptions} Cookie configuration object.
  */
 export const getCookieOptions = (req) => {
-  const isHttps =
-    Boolean(req?.secure) ||
-    req?.headers?.["x-forwarded-proto"] === "https";
+  const forwardedProtoHeader = req?.headers?.["x-forwarded-proto"];
+  const primaryProto =
+    typeof forwardedProtoHeader === "string"
+      ? forwardedProtoHeader.split(",")[0].trim().toLowerCase()
+      : "";
+  const isHttps = Boolean(req?.secure) || primaryProto === "https";
   const isLocalHost =
     Boolean(req) &&
     ["localhost", "127.0.0.1", "::1"].includes(req.hostname);
