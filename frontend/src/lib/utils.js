@@ -1,5 +1,13 @@
+/**
+ * Formats a timestamp into 24-hour HH:mm notation for chat bubbles.
+ * @param {string | number | Date} date Timestamp value.
+ * @returns {string} Formatted time string or empty string for invalid input.
+ */
 export function formatMessageTime(date) {
-  return new Date(date).toLocaleTimeString("en-US", {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
