@@ -133,6 +133,17 @@ describe("Cookie security and JWT helpers", () => {
       process.env.JWT_SECRET = prevSecret;
     }
   });
+
+  it("generateToken throws when JWT_SECRET is unset", () => {
+    const prevSecret = process.env.JWT_SECRET;
+    delete process.env.JWT_SECRET;
+    try {
+      const res = createMockRes({ hostname: "localhost", headers: {} });
+      assert.throws(() => generateToken("507f1f77bcf86cd799439011", res), /JWT_SECRET/);
+    } finally {
+      if (prevSecret !== undefined) process.env.JWT_SECRET = prevSecret;
+    }
+  });
 });
 
 describe("protectRoute middleware", () => {
