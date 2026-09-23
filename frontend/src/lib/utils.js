@@ -1,3 +1,5 @@
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE_BYTES } from "../constants";
+
 /**
  * Formats a timestamp into 24-hour HH:mm notation for chat bubbles.
  * @param {string | number | Date} date Timestamp value.
@@ -67,4 +69,22 @@ export function formatMessageDateLabel(date) {
     day: "numeric",
     year: parsed.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
   });
+}
+
+/**
+ * Validates that a selected image file matches allowed MIME types and size limits.
+ * @param {File | null | undefined} file Candidate image file.
+ * @returns {{ valid: boolean, error?: string }} Validation result object.
+ */
+export function validateImageFile(file) {
+  if (!file) {
+    return { valid: false, error: "No image file selected" };
+  }
+  if (!ALLOWED_IMAGE_TYPES.has(file.type?.toLowerCase())) {
+    return { valid: false, error: "Please select a PNG, JPEG, WebP, or GIF image" };
+  }
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    return { valid: false, error: "Image size must be less than 5MB" };
+  }
+  return { valid: true };
 }
