@@ -12,6 +12,8 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+export const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
@@ -40,7 +42,8 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+  const mime = typeof file.mimetype === "string" ? file.mimetype.toLowerCase() : "";
+  if (ALLOWED_MIME_TYPES.has(mime)) {
     cb(null, true);
   } else {
     cb(new Error("Only JPEG, PNG, WebP, or GIF image files are allowed"), false);
@@ -50,7 +53,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
+    fileSize: MAX_PROFILE_IMAGE_BYTES,
   },
   fileFilter,
 });
