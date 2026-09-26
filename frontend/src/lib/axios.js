@@ -1,8 +1,10 @@
 import axios from "axios";
 
+/** Shared Axios client configured with cookie credentials and request timeout. */
 export const axiosInstance = axios.create({
   baseURL: import.meta.env.MODE === "development" ? "http://localhost:5001/api" : "/api",
   withCredentials: true,
+  timeout: 15000,
 });
 
 let isInterceptorConfigured = false;
