@@ -57,6 +57,14 @@ export const getApiErrorMessage = (error, fallback = "Something went wrong") => 
     );
   }
 
+  if (error.response.status === 413) {
+    return error.response?.data?.message || "Uploaded file or payload is too large.";
+  }
+
+  if (error.response.status === 503) {
+    return error.response?.data?.message || "Service temporarily unavailable. Please try again shortly.";
+  }
+
   return (
     error.response?.data?.message ||
     error.response?.data?.errors?.[0] ||
