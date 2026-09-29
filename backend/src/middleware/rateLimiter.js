@@ -6,6 +6,7 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 export const apiLimiter = rateLimit({
     windowMs: RATE_LIMIT_WINDOW_MS,
     max: 300,
+    skip: (req) => req.path === "/health",
     message: {
         success: false,
         message: "Too many requests, please try again later",
