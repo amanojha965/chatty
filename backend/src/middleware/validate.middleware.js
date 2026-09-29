@@ -1,8 +1,13 @@
+/**
+ * Creates Express middleware that validates and sanitizes req.body against a Joi schema.
+ * @param {import("joi").ObjectSchema} schema Joi object validation schema.
+ * @returns {import("express").RequestHandler} Express middleware handler.
+ */
 export const validate = (schema) => {
     return (req, res, next) => {
         const { error, value } = schema.validate(req.body || {}, {
-            abortEarly: false,     // saari errors ek saath
-            stripUnknown: true,    // extra fields remove
+            abortEarly: false, // Collect all validation issues together
+            stripUnknown: true, // Remove unexpected fields
         });
 
         if (error) {
@@ -14,7 +19,7 @@ export const validate = (schema) => {
             });
         }
 
-        req.body = value; // cleaned & validated data
+        req.body = value; // Store sanitized payload
 
         next();
     };
