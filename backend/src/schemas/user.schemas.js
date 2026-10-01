@@ -17,6 +17,7 @@ export const registerSchema = Joi.object({
         .max(MAX_EMAIL_LENGTH)
         .required()
         .messages({
+            "any.required": "Email is required",
             "string.empty": "Email is required",
             "string.email": "Please enter a valid email address",
             "string.min": `Email must be at least ${MIN_EMAIL_LENGTH} characters`,
@@ -29,6 +30,7 @@ export const registerSchema = Joi.object({
         .max(MAX_NAME_LENGTH)
         .required()
         .messages({
+            "any.required": "Full name is required",
             "string.empty": "Full name is required",
             "string.min": `Full name must be at least ${MIN_NAME_LENGTH} characters`,
             "string.max": `Full name must be at most ${MAX_NAME_LENGTH} characters`,
@@ -40,6 +42,7 @@ export const registerSchema = Joi.object({
         .pattern(new RegExp("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])"))
         .required()
         .messages({
+            "any.required": "Password is required",
             "string.empty": "Password is required",
             "string.min": `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
             "string.max": `Password must be at most ${MAX_PASSWORD_LENGTH} characters`,
