@@ -80,6 +80,12 @@ NODE_ENV=development
 
 ## Getting Started
 
+### Prerequisites
+
+- **Node.js** 18+ and npm
+- **MongoDB** (local instance or MongoDB Atlas URI)
+- **Cloudinary** account (for profile avatars and chat image attachments)
+
 ### 1. Install Dependencies
 
 From the project root (`chatty/`):
