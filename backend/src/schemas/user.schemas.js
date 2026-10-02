@@ -63,6 +63,7 @@ export const loginSchema = Joi.object({
         .max(MAX_EMAIL_LENGTH)
         .required()
         .messages({
+            "any.required": "Email is required",
             "string.empty": "Email is required",
             "string.email": "Please enter a valid email address",
             "string.min": `Email must be at least ${MIN_EMAIL_LENGTH} characters`,
@@ -70,6 +71,7 @@ export const loginSchema = Joi.object({
         }),
 
     password: Joi.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH).required().messages({
+        "any.required": "Password is required",
         "string.empty": "Password is required",
         "string.min": `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
         "string.max": `Password must be at most ${MAX_PASSWORD_LENGTH} characters`,
