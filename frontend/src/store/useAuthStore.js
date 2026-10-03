@@ -6,6 +6,7 @@ import { useChatStore } from "./useChatStore";
 
 const BASE_URL = import.meta.env.MODE === "development" ? "http://localhost:5001" : "/";
 
+/** Zustand store managing authenticated user session, profile updates, and Socket.IO lifecycle. */
 export const useAuthStore = create((set, get) => ({
   authUser: null,
   isSigningUp: false,
@@ -26,6 +27,7 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  /** Verifies current session cookie against /auth/check and connects socket if authenticated. */
   checkAuth: async () => {
     try {
       const res = await axiosInstance.get("/auth/check");
@@ -112,6 +114,7 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  /** Establishes or reconnects the authenticated Socket.IO client for the active user. */
   connectSocket: () => {
     const { authUser, socket: existingSocket } = get();
     if (!authUser) return;
