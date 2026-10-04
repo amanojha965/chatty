@@ -2,6 +2,10 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import { getCookieOptions } from "../lib/utils.js";
 
+/**
+ * Verifies the HttpOnly JWT cookie and attaches the authenticated user to req.user.
+ * Clears stale auth cookies automatically when tokens are invalid or expired.
+ */
 export const protectRoute = async (req, res, next) => {
   try {
     const token = req.cookies?.jwt;
