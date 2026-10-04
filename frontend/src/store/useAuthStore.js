@@ -120,7 +120,7 @@ export const useAuthStore = create((set, get) => ({
   /** Establishes or reconnects the authenticated Socket.IO client for the active user. */
   connectSocket: () => {
     const { authUser, socket: existingSocket } = get();
-    if (!authUser) return;
+    if (!authUser?._id) return;
 
     if (existingSocket) {
       if (!existingSocket.connected && !existingSocket.active) {
