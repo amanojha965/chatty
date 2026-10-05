@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import { getCookieOptions } from "../lib/utils.js";
 
@@ -21,7 +22,7 @@ export const protectRoute = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    if (!decoded || !decoded.userId) {
+    if (!decoded?.userId || !mongoose.Types.ObjectId.isValid(decoded.userId)) {
       res.clearCookie("jwt", getCookieOptions(req));
       return res.status(401).json({ message: "Unauthorized - Invalid Token" });
     }
