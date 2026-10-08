@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 
+/** Mongoose schema storing direct messages, optional images, and read-receipt timestamps. */
 const messageSchema = new mongoose.Schema(
   {
     senderId: {
@@ -32,6 +33,7 @@ const messageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Optimize chronological conversation fetches and unread receipt updates
 messageSchema.index({ senderId: 1, receiverId: 1, createdAt: 1 });
 messageSchema.index({ receiverId: 1, senderId: 1, seen: 1 });
 
