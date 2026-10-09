@@ -83,6 +83,21 @@ describe("Validation schemas and middleware", () => {
     assert.ok(typeof res.body.message === "string" && res.body.message.length > 0);
     assert.ok(Array.isArray(res.body.errors) && res.body.errors.length >= 2);
   });
+
+  it("validate middleware rejects array or primitive JSON payloads with 400", () => {
+    const mw = validate(loginSchema);
+    for (const invalidBody of [[], null, "raw-string", 42]) {
+      const req = { body: invalidBody };
+      const res = createMockRes(req);
+      let nextCalled = false;
+      mw(req, res, () => {
+        nextCalled = true;
+      });
+      assert.equal(nextCalled, false);
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.success, false);
+    }
+  });
 });
 
 describe("Cookie security and JWT helpers", () => {
