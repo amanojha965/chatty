@@ -84,6 +84,22 @@ describe("Validation schemas and middleware", () => {
     assert.ok(Array.isArray(res.body.errors) && res.body.errors.length >= 2);
   });
 
+  it("registerSchema reports custom errors for missing fields and oversized fullName", () => {
+    const missing = registerSchema.validate({}, { abortEarly: false });
+    assert.ok(missing.error);
+    const messages = missing.error.details.map((d) => d.message);
+    assert.ok(messages.includes("Email is required"));
+    assert.ok(messages.includes("Full name is required"));
+    assert.ok(messages.includes("Password is required"));
+
+    const oversized = registerSchema.validate({
+      fullName: "A".repeat(31),
+      email: "valid@example.com",
+      password: "Password#1",
+    });
+    assert.ok(oversized.error);
+  });
+
   it("validate middleware rejects array or primitive JSON payloads with 400", () => {
     const mw = validate(loginSchema);
     for (const invalidBody of [[], null, "raw-string", 42]) {
