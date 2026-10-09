@@ -179,6 +179,26 @@ describe("protectRoute middleware", () => {
       process.env.JWT_SECRET = prevSecret;
     }
   });
+
+  it("returns 401 when JWT cookie is whitespace-only or encodes an invalid ObjectId", async () => {
+    const prevSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "unit-test-secret";
+    try {
+      const wsReq = { cookies: { jwt: "   " } };
+      const wsRes = createMockRes(wsReq);
+      await protectRoute(wsReq, wsRes, () => {});
+      assert.equal(wsRes.statusCode, 401);
+
+      const badIdToken = jwt.sign({ userId: "not-a-valid-object-id" }, process.env.JWT_SECRET);
+      const badReq = { cookies: { jwt: badIdToken }, hostname: "localhost", headers: {} };
+      const badRes = createMockRes(badReq);
+      await protectRoute(badReq, badRes, () => {});
+      assert.equal(badRes.statusCode, 401);
+      assert.equal(badRes.clearedCookies.length, 1);
+    } finally {
+      process.env.JWT_SECRET = prevSecret;
+    }
+  });
 });
 
 describe("Message controller input guards and socket lookup", () => {
