@@ -100,6 +100,19 @@ describe("Validation schemas and middleware", () => {
     assert.ok(oversized.error);
   });
 
+  it("loginSchema normalizes email casing and requires password", () => {
+    const valid = loginSchema.validate({
+      email: "  USER@Example.COM ",
+      password: "secret12",
+    });
+    assert.equal(valid.error, undefined);
+    assert.equal(valid.value.email, "user@example.com");
+
+    const missingPwd = loginSchema.validate({ email: "user@example.com" });
+    assert.ok(missingPwd.error);
+    assert.equal(missingPwd.error.details[0].message, "Password is required");
+  });
+
   it("validate middleware rejects array or primitive JSON payloads with 400", () => {
     const mw = validate(loginSchema);
     for (const invalidBody of [[], null, "raw-string", 42]) {
