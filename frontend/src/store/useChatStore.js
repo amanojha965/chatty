@@ -6,6 +6,7 @@ import { useAuthStore } from "./useAuthStore";
 const typingTimeouts = new Map();
 let activeHandlers = null;
 
+/** Zustand store managing contacts, active conversation messages, typing indicators, and seen receipts. */
 export const useChatStore = create((set, get) => ({
   messages: [],
   users: [],
@@ -34,6 +35,7 @@ export const useChatStore = create((set, get) => ({
     });
   },
 
+  /** Fetches sidebar contacts excluding the current authenticated user. */
   getUsers: async () => {
     set({ isUsersLoading: true, usersError: null });
     try {
@@ -50,6 +52,7 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  /** Loads chronological message history for the specified contact. */
   getMessages: async (userId) => {
     if (!userId) return;
     set({ isMessagesLoading: true, messagesError: null });
