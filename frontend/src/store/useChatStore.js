@@ -141,6 +141,7 @@ export const useChatStore = create((set, get) => ({
     get().unsubscribeFromMessages();
 
     const handleNewMessage = (newMessage) => {
+      if (!newMessage?._id) return;
       const currentSelected = get().selectedUser;
       const authUserId = useAuthStore.getState().authUser?._id;
       if (!currentSelected || !authUserId) return;
