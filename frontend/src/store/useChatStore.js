@@ -124,6 +124,9 @@ export const useChatStore = create((set, get) => ({
 
   markMessagesAsSeen: (senderId) => {
     if (!senderId) return;
+    const authUserId = useAuthStore.getState().authUser?._id;
+    if (!authUserId || senderId === authUserId) return;
+
     const socket = useAuthStore.getState().socket;
     if (socket?.connected) {
       socket.emit("markMessagesAsSeen", { senderId });
