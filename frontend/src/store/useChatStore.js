@@ -25,6 +25,11 @@ export const useChatStore = create((set, get) => ({
   messagesError: null,
   typingUsers: [],
 
+  /** Clears cached contact and message fetch errors. */
+  clearErrors: () => {
+    set({ usersError: null, messagesError: null });
+  },
+
   resetChatState: () => {
     typingTimeouts.forEach((timer) => clearTimeout(timer));
     typingTimeouts.clear();
