@@ -27,6 +27,11 @@ const io = new Server(server, {
 // Track active socket IDs per userId to support multiple tabs/devices cleanly
 const userSocketMap = new Map(); // Map<string, Set<string>>
 
+/**
+ * Parses a raw Cookie request header into a decoded key-value map.
+ * @param {string} [cookieHeader] Raw Cookie header string.
+ * @returns {Record<string, string>} Parsed cookie map.
+ */
 function parseCookies(cookieHeader = "") {
   return cookieHeader.split(";").reduce((acc, part) => {
     const idx = part.indexOf("=");
@@ -45,6 +50,11 @@ function parseCookies(cookieHeader = "") {
   }, {});
 }
 
+/**
+ * Returns the Socket.IO room ID (userId) when the user has at least one active socket.
+ * @param {string | import("mongoose").Types.ObjectId} userId Target user ID.
+ * @returns {string | undefined} Room identifier if online, otherwise undefined.
+ */
 export function getReceiverSocketId(userId) {
   const key = userId ? String(userId) : "";
   const sockets = userSocketMap.get(key);
