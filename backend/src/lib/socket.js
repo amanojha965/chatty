@@ -33,6 +33,7 @@ const userSocketMap = new Map(); // Map<string, Set<string>>
  * @returns {Record<string, string>} Parsed cookie map.
  */
 function parseCookies(cookieHeader = "") {
+  if (typeof cookieHeader !== "string" || !cookieHeader) return {};
   return cookieHeader.split(";").reduce((acc, part) => {
     const idx = part.indexOf("=");
     if (idx > -1) {
@@ -59,6 +60,14 @@ export function getReceiverSocketId(userId) {
   const key = userId ? String(userId) : "";
   const sockets = userSocketMap.get(key);
   return sockets && sockets.size > 0 ? key : undefined;
+}
+
+/**
+ * Returns the list of currently online user IDs with active socket connections.
+ * @returns {string[]} Array of online user IDs.
+ */
+export function getOnlineUserIds() {
+  return Array.from(userSocketMap.keys());
 }
 
 io.use(async (socket, next) => {
