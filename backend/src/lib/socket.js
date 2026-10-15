@@ -111,12 +111,16 @@ io.on("connection", (socket) => {
 
   socket.on("typing", ({ receiverId } = {}) => {
     if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) return;
-    io.to(String(receiverId)).emit("userTyping", { senderId: userId });
+    const targetId = String(receiverId);
+    if (targetId === userId) return;
+    io.to(targetId).emit("userTyping", { senderId: userId });
   });
 
   socket.on("stopTyping", ({ receiverId } = {}) => {
     if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) return;
-    io.to(String(receiverId)).emit("userStopTyping", { senderId: userId });
+    const targetId = String(receiverId);
+    if (targetId === userId) return;
+    io.to(targetId).emit("userStopTyping", { senderId: userId });
   });
 
   socket.on("markMessagesAsSeen", async ({ senderId } = {}) => {
