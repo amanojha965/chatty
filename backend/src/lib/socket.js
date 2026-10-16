@@ -126,6 +126,7 @@ io.on("connection", (socket) => {
   socket.on("markMessagesAsSeen", async ({ senderId } = {}) => {
     try {
       if (!senderId || !mongoose.Types.ObjectId.isValid(senderId)) return;
+      if (String(senderId) === userId) return;
       const seenAt = new Date();
       const result = await Message.updateMany(
         { senderId, receiverId: userId, seen: { $ne: true } },
