@@ -107,7 +107,7 @@ io.on("connection", (socket) => {
   }
   userSocketMap.get(userId).add(socket.id);
 
-  io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+  io.emit("getOnlineUsers", getOnlineUserIds());
 
   socket.on("typing", ({ receiverId } = {}) => {
     if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) return;
@@ -152,7 +152,11 @@ io.on("connection", (socket) => {
         userSocketMap.delete(userId);
       }
     }
-    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+    io.emit("getOnlineUsers", getOnlineUserIds());
+  });
+
+  socket.on("error", (error) => {
+    console.error("Socket client error:", error?.message || "Unknown error");
   });
 });
 
