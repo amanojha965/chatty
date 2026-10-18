@@ -15,6 +15,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Loader, WifiOff } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 
+/** Root application shell handling auth initialization, theme sync, offline banner, and routing. */
 const App = () => {
   const { authUser, checkAuth, isCheckingAuth } = useAuthStore(
     useShallow((s) => ({
@@ -80,7 +81,7 @@ const App = () => {
         </Routes>
       </main>
 
-      <Toaster />
+      <Toaster position="top-center" toastOptions={{ duration: 3500 }} />
     </div>
   );
 };
