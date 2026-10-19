@@ -60,7 +60,9 @@ const Navbar = () => {
                 <button
                   type="button"
                   aria-label="Logout"
+                  title="Logout"
                   className="btn btn-sm btn-ghost gap-2"
+                  disabled={isLoggingOut}
                   onClick={logout}
                 >
                   <LogOut className="size-4" />
