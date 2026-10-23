@@ -4,6 +4,14 @@ import bcrypt from "bcryptjs";
 import cloudinary from "../lib/cloudinary.js";
 import fs from "fs/promises";
 
+const serializeUser = (user) => ({
+  _id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  profilePic: user.profilePic,
+  createdAt: user.createdAt,
+});
+
 export const signup = async (req, res) => {
   let { fullName, email, password } = req.body;
 
@@ -35,13 +43,7 @@ export const signup = async (req, res) => {
     await newUser.save();
     generateToken(newUser._id, res);
 
-    res.status(201).json({
-      _id: newUser._id,
-      fullName: newUser.fullName,
-      email: newUser.email,
-      profilePic: newUser.profilePic,
-      createdAt: newUser.createdAt,
-    });
+    res.status(201).json(serializeUser(newUser));
   } catch (error) {
     if (error.code === 11000) {
       return res.status(400).json({ message: "Email already exists" });
@@ -73,13 +75,7 @@ export const login = async (req, res) => {
 
     generateToken(user._id, res);
 
-    res.status(200).json({
-      _id: user._id,
-      fullName: user.fullName,
-      email: user.email,
-      profilePic: user.profilePic,
-      createdAt: user.createdAt,
-    });
+    res.status(200).json(serializeUser(user));
   } catch (error) {
     console.error("Error in login controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
