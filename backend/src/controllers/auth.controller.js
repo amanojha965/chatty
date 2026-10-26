@@ -12,6 +12,7 @@ const serializeUser = (user) => ({
   createdAt: user.createdAt,
 });
 
+/** Registers a new user account, hashes the password, and issues a JWT cookie. */
 export const signup = async (req, res) => {
   let { fullName, email, password } = req.body;
 
@@ -53,6 +54,7 @@ export const signup = async (req, res) => {
   }
 };
 
+/** Authenticates user credentials and issues an HttpOnly JWT cookie. */
 export const login = async (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim() : "";
   const password = req.body?.password;
@@ -82,6 +84,7 @@ export const login = async (req, res) => {
   }
 };
 
+/** Clears the active authentication cookie to sign the user out. */
 export const logout = (req, res) => {
   try {
     res.clearCookie("jwt", getCookieOptions(req));
@@ -92,6 +95,7 @@ export const logout = (req, res) => {
   }
 };
 
+/** Uploads an updated avatar image to Cloudinary and cleans up the local temp file. */
 export const updateProfile = async (req, res) => {
   const filePath = req.file?.path;
   try {
@@ -131,6 +135,7 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+/** Returns the authenticated user attached by protectRoute middleware. */
 export const checkAuth = (req, res) => {
   try {
     if (!req.user) {
