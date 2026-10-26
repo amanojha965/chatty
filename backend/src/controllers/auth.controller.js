@@ -1,7 +1,7 @@
 import { generateToken, getCookieOptions } from "../lib/utils.js";
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
-import cloudinary from "../lib/cloudinary.js";
+import cloudinary, { isCloudinaryConfigured } from "../lib/cloudinary.js";
 import fs from "fs/promises";
 
 const serializeUser = (user) => ({
@@ -99,6 +99,10 @@ export const updateProfile = async (req, res) => {
 
     if (!req.file) {
       return res.status(400).json({ message: "Profile pic is required" });
+    }
+
+    if (!isCloudinaryConfigured()) {
+      return res.status(503).json({ message: "Image upload service is not configured" });
     }
 
     const uploadResponse = await cloudinary.uploader.upload(filePath, {
