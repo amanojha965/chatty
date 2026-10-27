@@ -63,6 +63,11 @@ const Sidebar = () => {
             type="text"
             value={contactSearch}
             onChange={(e) => setContactSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && contactSearch) {
+                setContactSearch("");
+              }
+            }}
             placeholder="Search contacts..."
             aria-label="Search contacts"
             className="input input-bordered input-sm w-full pl-9 pr-8"
