@@ -135,6 +135,15 @@ npm run lint --prefix frontend
 npm run build --prefix frontend
 ```
 
+| Scope | Command | Purpose |
+| :--- | :--- | :--- |
+| Root | `npm run build` | Install backend/frontend deps and build `frontend/dist` |
+| Root | `npm start` | Start Express server in production mode |
+| Backend | `npm run dev --prefix backend` | Run backend with `nodemon` hot reload |
+| Backend | `npm test --prefix backend` | Run `node --test` unit and regression suite |
+| Frontend | `npm run dev --prefix frontend` | Run Vite dev server on port 5173 |
+| Frontend | `npm run lint --prefix frontend` | Run ESLint checks across `frontend/src` |
+
 ## API & Socket.IO Overview
 
 ### REST Endpoints
