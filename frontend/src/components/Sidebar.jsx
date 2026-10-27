@@ -5,6 +5,7 @@ import SidebarSkeleton from "./skeletons/SidebarSkeleton";
 import { RefreshCw, Search, Users, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
+/** Responsive contacts sidebar with search filter, online-only toggle, and live presence status. */
 const Sidebar = () => {
   const { getUsers, users, selectedUser, setSelectedUser, isUsersLoading, usersError } =
     useChatStore(
@@ -103,7 +104,9 @@ const Sidebar = () => {
           </div>
         ) : (
           <>
-            {filteredUsers.map((user) => (
+            {filteredUsers.map((user) => {
+              const isOnline = onlineSet.has(user._id);
+              return (
               <button
                 key={user._id}
                 type="button"
@@ -123,8 +126,9 @@ const Sidebar = () => {
                     }}
                     className="size-12 object-cover rounded-full"
                   />
-                  {onlineUsers.includes(user._id) && (
+                  {isOnline && (
                     <span
+                      aria-hidden="true"
                       className="absolute bottom-0 right-0 size-3 bg-green-500 
                       rounded-full ring-2 ring-base-100"
                     />
@@ -134,11 +138,12 @@ const Sidebar = () => {
                 <div className="text-left min-w-0 flex-1">
                   <div className="font-medium truncate">{user.fullName}</div>
                   <div className="text-sm text-base-content/60">
-                    {onlineUsers.includes(user._id) ? "Online" : "Offline"}
+                    {isOnline ? "Online" : "Offline"}
                   </div>
                 </div>
               </button>
-            ))}
+              );
+            })}
 
             {filteredUsers.length === 0 && (
               <div className="text-center text-base-content/60 py-6 px-4 text-sm">
