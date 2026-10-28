@@ -115,6 +115,7 @@ const Sidebar = () => {
               <button
                 key={user._id}
                 type="button"
+                aria-current={selectedUser?._id === user._id ? "true" : undefined}
                 onClick={() => setSelectedUser(user)}
                 className={`
                   w-full p-3 flex items-center gap-3
