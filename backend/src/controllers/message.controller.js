@@ -7,6 +7,11 @@ import { getReceiverSocketId, io } from "../lib/socket.js";
 
 const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)$/i;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_MESSAGE_TEXT_LENGTH = 5000;
+const MAX_SEARCH_QUERY_LENGTH = 100;
+const MAX_SEARCH_RESULTS = 100;
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const getUsersForSidebar = async (req, res) => {
   try {
@@ -75,11 +80,11 @@ export const searchMessages = async (req, res) => {
       return res.status(400).json({ message: "Search query is required" });
     }
 
-    if (queryText.length > 100) {
+    if (queryText.length > MAX_SEARCH_QUERY_LENGTH) {
       return res.status(400).json({ message: "Search query cannot exceed 100 characters" });
     }
 
-    const escapedQuery = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escapedQuery = escapeRegex(queryText);
 
     const matches = await Message.find({
       $and: [
@@ -93,7 +98,7 @@ export const searchMessages = async (req, res) => {
       ],
     })
       .sort({ createdAt: 1 })
-      .limit(100);
+      .limit(MAX_SEARCH_RESULTS);
 
     res.status(200).json(matches);
   } catch (error) {
@@ -155,7 +160,7 @@ export const sendMessage = async (req, res) => {
       return res.status(400).json({ message: "Message text or image is required" });
     }
 
-    if (trimmedText.length > 5000) {
+    if (trimmedText.length > MAX_MESSAGE_TEXT_LENGTH) {
       return res.status(400).json({ message: "Message cannot exceed 5000 characters" });
     }
 
