@@ -13,6 +13,26 @@ const MAX_SEARCH_RESULTS = 100;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const markConversationMessagesSeen = async (senderId, receiverId) => {
+  const seenAt = new Date();
+  const result = await Message.updateMany(
+    { senderId, receiverId, seen: { $ne: true } },
+    { $set: { seen: true, seenAt } }
+  );
+
+  if (result.modifiedCount > 0) {
+    const senderRoom = getReceiverSocketId(senderId);
+    if (senderRoom) {
+      io.to(senderRoom).emit("messagesSeen", {
+        receiverId: receiverId.toString(),
+        seenAt,
+      });
+    }
+  }
+
+  return { modifiedCount: result.modifiedCount, seenAt };
+};
+
 export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
@@ -36,21 +56,7 @@ export const getMessages = async (req, res) => {
       return res.status(400).json({ message: "Invalid user ID" });
     }
 
-    const seenAt = new Date();
-    const unseenUpdate = await Message.updateMany(
-      { senderId: userToChatId, receiverId: myId, seen: { $ne: true } },
-      { $set: { seen: true, seenAt } }
-    );
-
-    if (unseenUpdate.modifiedCount > 0) {
-      const senderRoom = getReceiverSocketId(userToChatId);
-      if (senderRoom) {
-        io.to(senderRoom).emit("messagesSeen", {
-          receiverId: myId.toString(),
-          seenAt,
-        });
-      }
-    }
+    await markConversationMessagesSeen(userToChatId, myId);
 
     const messages = await Message.find({
       $or: [
@@ -116,23 +122,9 @@ export const markMessagesAsSeen = async (req, res) => {
       return res.status(400).json({ message: "Invalid user ID" });
     }
 
-    const seenAt = new Date();
-    const result = await Message.updateMany(
-      { senderId, receiverId: myId, seen: { $ne: true } },
-      { $set: { seen: true, seenAt } }
-    );
+    const result = await markConversationMessagesSeen(senderId, myId);
 
-    if (result.modifiedCount > 0) {
-      const senderRoom = getReceiverSocketId(senderId);
-      if (senderRoom) {
-        io.to(senderRoom).emit("messagesSeen", {
-          receiverId: myId.toString(),
-          seenAt,
-        });
-      }
-    }
-
-    res.status(200).json({ modifiedCount: result.modifiedCount, seenAt });
+    res.status(200).json(result);
   } catch (error) {
     console.error("Error in markMessagesAsSeen controller:", error.message);
     res.status(500).json({ message: "Internal server error", error: "Internal server error" });
