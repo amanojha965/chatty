@@ -52,9 +52,16 @@ const Sidebar = () => {
       } h-full w-full md:w-72 border-r border-base-300 flex-col transition-all duration-200 shrink-0`}
     >
       <div className="border-b border-base-300 w-full p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <Users className="size-6" />
-          <span className="font-medium">Contacts</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="size-6" />
+            <span className="font-medium">Contacts</span>
+          </div>
+          {(contactSearch.trim() || showOnlineOnly) && (
+            <span className="text-xs text-base-content/60">
+              {filteredUsers.length} of {users.length}
+            </span>
+          )}
         </div>
 
         <div className="mt-3 relative">
@@ -152,12 +159,26 @@ const Sidebar = () => {
             })}
 
             {filteredUsers.length === 0 && (
-              <div className="text-center text-base-content/60 py-6 px-4 text-sm">
-                {contactSearch.trim()
-                  ? "No matching contacts"
-                  : showOnlineOnly
-                  ? "No online users"
-                  : "No contacts found"}
+              <div className="text-center text-base-content/60 py-6 px-4 text-sm space-y-2">
+                <p>
+                  {contactSearch.trim()
+                    ? "No matching contacts"
+                    : showOnlineOnly
+                    ? "No online users"
+                    : "No contacts found"}
+                </p>
+                {(contactSearch.trim() || showOnlineOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactSearch("");
+                      setShowOnlineOnly(false);
+                    }}
+                    className="link link-primary text-xs"
+                  >
+                    Reset filters
+                  </button>
+                )}
               </div>
             )}
           </>
