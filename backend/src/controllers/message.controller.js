@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 
-import cloudinary from "../lib/cloudinary.js";
+import cloudinary, { isCloudinaryConfigured } from "../lib/cloudinary.js";
 import { getReceiverSocketId, io } from "../lib/socket.js";
 
 const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)$/i;
@@ -177,6 +177,12 @@ export const sendMessage = async (req, res) => {
       const estimatedBytes = Math.ceil((base64Data.length * 3) / 4);
       if (estimatedBytes > MAX_IMAGE_BYTES) {
         return res.status(400).json({ message: "Image size must be less than 5MB" });
+      }
+
+      if (!isCloudinaryConfigured()) {
+        return res.status(503).json({
+          message: "Image upload service is not configured",
+        });
       }
 
       const uploadResponse = await cloudinary.uploader.upload(image, {
