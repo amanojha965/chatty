@@ -38,7 +38,8 @@ export const getUsersForSidebar = async (req, res) => {
     const loggedInUserId = req.user._id;
     const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } })
       .select("-password")
-      .sort({ fullName: 1 });
+      .sort({ fullName: 1 })
+      .lean();
 
     res.status(200).json(filteredUsers);
   } catch (error) {
@@ -63,7 +64,9 @@ export const getMessages = async (req, res) => {
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    }).sort({ createdAt: 1 });
+    })
+      .sort({ createdAt: 1 })
+      .lean();
 
     res.status(200).json(messages);
   } catch (error) {
@@ -104,7 +107,8 @@ export const searchMessages = async (req, res) => {
       ],
     })
       .sort({ createdAt: 1 })
-      .limit(MAX_SEARCH_RESULTS);
+      .limit(MAX_SEARCH_RESULTS)
+      .lean();
 
     res.status(200).json(matches);
   } catch (error) {
