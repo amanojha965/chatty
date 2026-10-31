@@ -126,6 +126,10 @@ export const markMessagesAsSeen = async (req, res) => {
       return res.status(400).json({ message: "Invalid user ID" });
     }
 
+    if (String(senderId) === String(myId)) {
+      return res.status(200).json({ modifiedCount: 0, seenAt: null });
+    }
+
     const result = await markConversationMessagesSeen(senderId, myId);
 
     res.status(200).json(result);
