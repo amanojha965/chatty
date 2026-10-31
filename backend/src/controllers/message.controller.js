@@ -33,6 +33,7 @@ const markConversationMessagesSeen = async (senderId, receiverId) => {
   return { modifiedCount: result.modifiedCount, seenAt };
 };
 
+/** Lists all registered contacts excluding the currently authenticated user. */
 export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
@@ -48,6 +49,7 @@ export const getUsersForSidebar = async (req, res) => {
   }
 };
 
+/** Fetches chronological message history with a contact and marks incoming messages seen. */
 export const getMessages = async (req, res) => {
   try {
     const { id: userToChatId } = req.params;
@@ -75,6 +77,7 @@ export const getMessages = async (req, res) => {
   }
 };
 
+/** Searches case-insensitively across message text within a two-user conversation. */
 export const searchMessages = async (req, res) => {
   try {
     const { id: userToChatId } = req.params;
@@ -117,6 +120,7 @@ export const searchMessages = async (req, res) => {
   }
 };
 
+/** Marks unread messages from a given sender as seen and notifies them over Socket.IO. */
 export const markMessagesAsSeen = async (req, res) => {
   try {
     const { id: senderId } = req.params;
@@ -139,6 +143,7 @@ export const markMessagesAsSeen = async (req, res) => {
   }
 };
 
+/** Validates and saves a text/image message, then emits it to active user sessions. */
 export const sendMessage = async (req, res) => {
   try {
     const { text, image } = req.body;
