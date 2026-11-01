@@ -28,6 +28,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
             type="button"
             onClick={() => setSelectedUser(null)}
             aria-label="Back to contacts"
+            title="Back to contacts"
             className="btn btn-ghost btn-sm btn-circle md:hidden shrink-0"
           >
             <ArrowLeft className="size-5" />
@@ -45,7 +46,10 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
               />
             </div>
             {isOnline && (
-              <span className="absolute bottom-0 right-0 size-2.5 bg-green-500 rounded-full ring-2 ring-base-100" />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 right-0 size-2.5 bg-green-500 rounded-full ring-2 ring-base-100"
+              />
             )}
           </div>
 
@@ -67,6 +71,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
               type="button"
               onClick={onToggleSearch}
               aria-label="Search messages"
+              title="Search messages"
               aria-pressed={isSearchOpen}
               className={`btn btn-ghost btn-sm btn-circle ${
                 isSearchOpen ? "bg-base-200 text-primary" : ""
@@ -81,6 +86,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
             type="button"
             onClick={() => setSelectedUser(null)}
             aria-label="Close chat"
+            title="Close chat"
             className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
           >
             <X className="size-5" />
