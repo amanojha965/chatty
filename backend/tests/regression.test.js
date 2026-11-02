@@ -322,6 +322,29 @@ describe("Message controller input guards and socket lookup", () => {
         badImgRes
       );
       assert.equal(badImgRes.statusCode, 400);
+
+      const nonStrImgRes = createMockRes();
+      await sendMessage(
+        {
+          params: { id: validId },
+          body: { image: { url: "invalid" } },
+          user: { _id: senderId },
+        },
+        nonStrImgRes
+      );
+      assert.equal(nonStrImgRes.statusCode, 400);
+
+      const oversizedBase64 = "data:image/png;base64," + "A".repeat(7_000_000);
+      const bigImgRes = createMockRes();
+      await sendMessage(
+        {
+          params: { id: validId },
+          body: { image: oversizedBase64 },
+          user: { _id: senderId },
+        },
+        bigImgRes
+      );
+      assert.equal(bigImgRes.statusCode, 400);
     } finally {
       User.exists = origExists;
     }
