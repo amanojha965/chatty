@@ -402,6 +402,15 @@ describe("Message controller input guards and socket lookup", () => {
     }
   });
 
+  it("markMessagesAsSeen returns modifiedCount 0 when senderId matches current user", async () => {
+    const myId = new mongoose.Types.ObjectId();
+    const res = createMockRes();
+    await markMessagesAsSeen({ params: { id: myId.toString() }, user: { _id: myId } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.modifiedCount, 0);
+    assert.equal(res.body.seenAt, null);
+  });
+
   it("getReceiverSocketId returns undefined for offline users", () => {
     assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
   });
