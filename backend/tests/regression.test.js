@@ -15,6 +15,7 @@ import {
 } from "../src/controllers/message.controller.js";
 import { getReceiverSocketId } from "../src/lib/socket.js";
 import User from "../src/models/user.model.js";
+import Message from "../src/models/message.model.js";
 
 function createMockRes(req = {}) {
   const res = {
@@ -364,6 +365,40 @@ describe("Message controller input guards and socket lookup", () => {
       assert.equal(res.statusCode, 404);
     } finally {
       User.exists = origExists;
+    }
+  });
+
+  it("searchMessages escapes regex special characters without throwing", async () => {
+    const origFind = Message.find;
+    let capturedFilter = null;
+    Message.find = (filter) => {
+      capturedFilter = filter;
+      return {
+        sort() {
+          return this;
+        },
+        limit() {
+          return this;
+        },
+        lean: async () => [],
+      };
+    };
+    try {
+      const res = createMockRes();
+      await searchMessages(
+        {
+          params: { id: new mongoose.Types.ObjectId().toString() },
+          query: { q: "price ($100) + [test]?" },
+          user: { _id: new mongoose.Types.ObjectId() },
+        },
+        res
+      );
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(res.body, []);
+      const regexPattern = capturedFilter.$and[1].text.$regex;
+      assert.doesNotThrow(() => new RegExp(regexPattern, "i"));
+    } finally {
+      Message.find = origFind;
     }
   });
 
