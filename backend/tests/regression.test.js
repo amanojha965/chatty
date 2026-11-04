@@ -350,6 +350,23 @@ describe("Message controller input guards and socket lookup", () => {
     }
   });
 
+  it("sendMessage returns 404 when recipient user does not exist", async () => {
+    const origExists = User.exists;
+    User.exists = async () => null;
+    try {
+      const validId = new mongoose.Types.ObjectId().toString();
+      const senderId = new mongoose.Types.ObjectId();
+      const res = createMockRes();
+      await sendMessage(
+        { params: { id: validId }, body: { text: "Hello" }, user: { _id: senderId } },
+        res
+      );
+      assert.equal(res.statusCode, 404);
+    } finally {
+      User.exists = origExists;
+    }
+  });
+
   it("getReceiverSocketId returns undefined for offline users", () => {
     assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
   });
