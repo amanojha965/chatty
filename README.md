@@ -166,3 +166,9 @@ npm run build --prefix frontend
 
 - **Server -> Client:** `getOnlineUsers`, `newMessage`, `userTyping`, `userStopTyping`, `messagesSeen`
 - **Client -> Server:** `typing`, `stopTyping`, `markMessagesAsSeen`
+
+## Troubleshooting
+
+- **MongoDB connection fails on startup:** Verify `MONGODB_URI` in `backend/.env` and ensure your IP is allowlisted in Atlas (or local `mongod` is running).
+- **Image uploads return 503 or fail:** Ensure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are all populated in `backend/.env`.
+- **Auth cookies ignored across domains:** When deploying frontend and backend on separate domains in production, set `FRONTEND_URL` in `backend/.env` and serve over HTTPS.
