@@ -6,6 +6,7 @@ import { registerSchema, loginSchema } from "../schemas/user.schemas.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import upload from "../middleware/multer.js";
 
+/** Authentication routes mounted under /api/auth. */
 const router = express.Router();
 
 router.post("/signup", authLimiter, validate(registerSchema), signup);
