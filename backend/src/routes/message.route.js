@@ -8,6 +8,7 @@ import {
   sendMessage,
 } from "../controllers/message.controller.js";
 
+/** Protected messaging routes mounted under /api/messages (static paths registered before :id). */
 const router = express.Router();
 
 router.get("/users", protectRoute, getUsersForSidebar);
