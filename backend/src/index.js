@@ -52,6 +52,8 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "ok",
     db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
   });
 });
 
