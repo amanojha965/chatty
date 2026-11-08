@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+/** Splits message text around a case-insensitive search query and highlights matches. */
 const renderHighlightedText = (text, query) => {
   const trimmed = query.trim();
   if (!trimmed) return text;
@@ -37,6 +38,7 @@ const renderHighlightedText = (text, query) => {
   );
 };
 
+/** Active conversation pane with realtime message stream, search bar, date separators, and media preview. */
 const ChatContainer = () => {
   const {
     messages,
