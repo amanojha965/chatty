@@ -6,7 +6,7 @@ import ChatHeader from "./ChatHeader";
 import MessageInput from "./MessageInput";
 import MessageSkeleton from "./skeletons/MessageSkeleton";
 import { useAuthStore } from "../store/useAuthStore";
-import { formatMessageTime } from "../lib/utils";
+import { formatFullTimestamp, formatMessageTime } from "../lib/utils";
 import {
   Check,
   CheckCheck,
@@ -284,7 +284,11 @@ const ChatContainer = () => {
                   </div>
                 </div>
                 <div className="chat-header mb-1">
-                  <time className="text-xs opacity-50 ml-1">
+                  <time
+                    dateTime={message.createdAt}
+                    title={formatFullTimestamp(message.createdAt)}
+                    className="text-xs opacity-50 ml-1"
+                  >
                     {formatMessageTime(message.createdAt)}
                   </time>
                 </div>
