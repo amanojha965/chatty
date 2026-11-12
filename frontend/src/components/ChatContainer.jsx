@@ -6,7 +6,12 @@ import ChatHeader from "./ChatHeader";
 import MessageInput from "./MessageInput";
 import MessageSkeleton from "./skeletons/MessageSkeleton";
 import { useAuthStore } from "../store/useAuthStore";
-import { formatFullTimestamp, formatMessageTime } from "../lib/utils";
+import {
+  formatFullTimestamp,
+  formatMessageDateLabel,
+  formatMessageTime,
+  getDateKey,
+} from "../lib/utils";
 import {
   Check,
   CheckCheck,
@@ -256,12 +261,22 @@ const ChatContainer = () => {
             </div>
           </div>
         ) : (
-          messages.map((message) => {
+          messages.map((message, index) => {
             const isOwnMessage = message.senderId === authUser?._id;
             const isActiveMatch = activeMatchedMessageId === message._id;
+            const currentDateKey = getDateKey(message.createdAt);
+            const prevDateKey = index > 0 ? getDateKey(messages[index - 1].createdAt) : "";
+            const showDateDivider = currentDateKey && currentDateKey !== prevDateKey;
             return (
+              <div key={message._id}>
+                {showDateDivider && (
+                  <div className="flex justify-center my-2">
+                    <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-base-200 text-base-content/70">
+                      {formatMessageDateLabel(message.createdAt)}
+                    </span>
+                  </div>
+                )}
               <div
-                key={message._id}
                 ref={(el) => {
                   if (el) messageItemRefs.current.set(message._id, el);
                   else messageItemRefs.current.delete(message._id);
@@ -334,6 +349,7 @@ const ChatContainer = () => {
                     )}
                   </div>
                 )}
+              </div>
               </div>
             );
           })
