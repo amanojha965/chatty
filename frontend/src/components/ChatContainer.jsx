@@ -335,7 +335,14 @@ const ChatContainer = () => {
                   )}
                 </div>
                 {isOwnMessage && (
-                  <div className="chat-footer opacity-70 mt-0.5 flex items-center gap-1 text-[11px]">
+                  <div
+                    title={
+                      message.seen && message.seenAt
+                        ? `Seen ${formatFullTimestamp(message.seenAt)}`
+                        : undefined
+                    }
+                    className="chat-footer opacity-70 mt-0.5 flex items-center gap-1 text-[11px]"
+                  >
                     {message.seen ? (
                       <>
                         <CheckCheck className="size-3.5 text-info" />
