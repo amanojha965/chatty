@@ -167,6 +167,12 @@ npm run build --prefix frontend
 - **Server -> Client:** `getOnlineUsers`, `newMessage`, `userTyping`, `userStopTyping`, `messagesSeen`
 - **Client -> Server:** `typing`, `stopTyping`, `markMessagesAsSeen`
 
+## Security & Reliability
+
+- **Cookie-Based JWT Auth:** Tokens are stored in `HttpOnly`, `SameSite=Strict` cookies with `Secure` enabled automatically for HTTPS production origins.
+- **Rate Limiting & Validation:** General API traffic (300 req / 15 min) and auth endpoints (20 req / 15 min) are rate-limited; payloads are validated with Joi and bounded in Mongoose.
+- **HTTP Hardening:** Express sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies`, and `Permissions-Policy` headers.
+
 ## Troubleshooting
 
 - **MongoDB connection fails on startup:** Verify `MONGODB_URI` in `backend/.env` and ensure your IP is allowlisted in Atlas (or local `mongod` is running).
