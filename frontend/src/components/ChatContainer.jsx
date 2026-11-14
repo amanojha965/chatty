@@ -225,6 +225,7 @@ const ChatContainer = () => {
               onClick={() => handleCycleMatch(-1)}
               disabled={matchingMessageIds.length === 0}
               aria-label="Previous match"
+              title="Previous match (Shift+Enter)"
               className="btn btn-ghost btn-xs btn-square"
             >
               <ChevronUp className="size-4" />
@@ -234,6 +235,7 @@ const ChatContainer = () => {
               onClick={() => handleCycleMatch(1)}
               disabled={matchingMessageIds.length === 0}
               aria-label="Next match"
+              title="Next match (Enter)"
               className="btn btn-ghost btn-xs btn-square"
             >
               <ChevronDown className="size-4" />
@@ -242,6 +244,7 @@ const ChatContainer = () => {
               type="button"
               onClick={toggleSearch}
               aria-label="Close message search"
+              title="Close search (Escape)"
               className="btn btn-ghost btn-xs btn-square"
             >
               <X className="size-4" />
@@ -383,7 +386,7 @@ const ChatContainer = () => {
         )}
 
         {isSelectedUserTyping && !messagesError && (
-          <div className="chat chat-start">
+          <div className="chat chat-start" aria-label={`${selectedUser.fullName} is typing`}>
             <div className="chat-image avatar">
               <div className="size-9 sm:size-10 rounded-full border border-base-300">
                 <img
