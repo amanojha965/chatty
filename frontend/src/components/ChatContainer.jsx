@@ -13,6 +13,7 @@ import {
   getDateKey,
 } from "../lib/utils";
 import {
+  ArrowDown,
   Check,
   CheckCheck,
   ChevronDown,
@@ -69,6 +70,7 @@ const ChatContainer = () => {
   const { authUser, socket } = useAuthStore(
     useShallow((s) => ({ authUser: s.authUser, socket: s.socket }))
   );
+  const messagesContainerRef = useRef(null);
   const messageEndRef = useRef(null);
   const messageItemRefs = useRef(new Map());
   const searchInputRef = useRef(null);
@@ -76,6 +78,7 @@ const ChatContainer = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const isSelectedUserTyping = selectedUser ? typingUsers.includes(selectedUser._id) : false;
 
@@ -96,6 +99,7 @@ const ChatContainer = () => {
     setIsSearchOpen(false);
     setSearchQuery("");
     setActiveMatchIndex(0);
+    setShowScrollToBottom(false);
   }, [selectedUser?._id]);
 
   useEffect(() => {
@@ -148,6 +152,17 @@ const ChatContainer = () => {
       }
       return next;
     });
+  };
+
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollToBottom(distanceFromBottom > 180);
+  };
+
+  const scrollToLatest = () => {
+    messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleCycleMatch = (direction) => {
@@ -235,7 +250,12 @@ const ChatContainer = () => {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
+      <div className="relative flex-1 min-h-0 flex flex-col">
+      <div
+        ref={messagesContainerRef}
+        onScroll={handleMessagesScroll}
+        className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4"
+      >
         {messagesError ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
             <p className="text-sm text-error">{messagesError}</p>
@@ -382,6 +402,19 @@ const ChatContainer = () => {
         )}
 
         <div ref={messageEndRef} />
+      </div>
+
+      {showScrollToBottom && !messagesError && (
+        <button
+          type="button"
+          onClick={scrollToLatest}
+          aria-label="Scroll to latest messages"
+          title="Jump to latest messages"
+          className="btn btn-circle btn-sm bg-base-200 border border-base-300 shadow-md absolute bottom-3 right-4 z-10"
+        >
+          <ArrowDown className="size-4" />
+        </button>
+      )}
       </div>
 
       <MessageInput />
