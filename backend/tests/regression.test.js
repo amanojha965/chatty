@@ -430,6 +430,22 @@ describe("Message controller input guards and socket lookup", () => {
     assert.equal(logoutRes.clearedCookies[0].name, "jwt");
   });
 
+  it("signup and login reject non-string password payloads with 400", async () => {
+    const signupRes = createMockRes();
+    await signup(
+      { body: { fullName: "Alice", email: "alice@example.com", password: { $ne: "" } } },
+      signupRes
+    );
+    assert.equal(signupRes.statusCode, 400);
+
+    const loginRes = createMockRes();
+    await login(
+      { body: { email: "alice@example.com", password: 123456 } },
+      loginRes
+    );
+    assert.equal(loginRes.statusCode, 400);
+  });
+
   it("getReceiverSocketId returns undefined for offline users", () => {
     assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
   });
