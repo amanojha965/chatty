@@ -7,6 +7,7 @@ import { registerSchema, loginSchema } from "../src/schemas/user.schemas.js";
 import { validate } from "../src/middleware/validate.middleware.js";
 import { getCookieOptions, generateToken } from "../src/lib/utils.js";
 import { protectRoute } from "../src/middleware/auth.middleware.js";
+import { checkAuth, login, logout, signup } from "../src/controllers/auth.controller.js";
 import {
   getMessages,
   markMessagesAsSeen,
@@ -409,6 +410,24 @@ describe("Message controller input guards and socket lookup", () => {
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.modifiedCount, 0);
     assert.equal(res.body.seenAt, null);
+  });
+
+  it("checkAuth returns 401 when user is missing and logout clears jwt cookie", () => {
+    const unauthRes = createMockRes();
+    checkAuth({}, unauthRes);
+    assert.equal(unauthRes.statusCode, 401);
+
+    const okRes = createMockRes();
+    checkAuth({ user: { _id: "u1", email: "a@b.com" } }, okRes);
+    assert.equal(okRes.statusCode, 200);
+    assert.equal(okRes.body.email, "a@b.com");
+
+    const logoutReq = { hostname: "localhost", headers: {} };
+    const logoutRes = createMockRes(logoutReq);
+    logout(logoutReq, logoutRes);
+    assert.equal(logoutRes.statusCode, 200);
+    assert.equal(logoutRes.clearedCookies.length, 1);
+    assert.equal(logoutRes.clearedCookies[0].name, "jwt");
   });
 
   it("getReceiverSocketId returns undefined for offline users", () => {
