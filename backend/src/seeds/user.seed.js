@@ -102,6 +102,7 @@ const seedUsers = [
   },
 ];
 
+/** Inserts sample demo accounts into MongoDB while skipping already-existing emails. */
 const seedDatabase = async () => {
   try {
     await connectDB();
@@ -128,6 +129,9 @@ const seedDatabase = async () => {
     );
 
     await User.insertMany(hashedUsers);
+    console.log(
+      `Database seeded: inserted ${hashedUsers.length} users (skipped ${existingEmails.size} existing).`
+    );
   } catch (error) {
     console.error("Error seeding database:", error);
   } finally {
