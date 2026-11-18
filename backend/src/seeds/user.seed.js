@@ -106,16 +106,28 @@ const seedDatabase = async () => {
   try {
     await connectDB();
 
+    const existingDocs = await User.find({
+      email: { $in: seedUsers.map((user) => user.email) },
+    })
+      .select("email")
+      .lean();
+    const existingEmails = new Set(existingDocs.map((doc) => doc.email));
+    const usersToInsert = seedUsers.filter((user) => !existingEmails.has(user.email));
+
+    if (usersToInsert.length === 0) {
+      console.log("All seed users already exist; nothing to insert.");
+      return;
+    }
+
     const salt = await bcrypt.genSalt(10);
     const hashedUsers = await Promise.all(
-      seedUsers.map(async (user) => ({
+      usersToInsert.map(async (user) => ({
         ...user,
         password: await bcrypt.hash(user.password, salt),
       }))
     );
 
     await User.insertMany(hashedUsers);
-    console.log("Database seeded successfully");
   } catch (error) {
     console.error("Error seeding database:", error);
   } finally {
