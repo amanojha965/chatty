@@ -3,23 +3,8 @@ import { useChatStore } from "../store/useChatStore";
 import { Image, Loader2, Send, Smile, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
-
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
-
-const EMOJI_LIST = [
-  "😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊",
-  "😇", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎",
-  "🤩", "🥳", "🤔", "🤗", "😴", "😮", "😢", "😭",
-  "😡", "👍", "👎", "👏", "🙌", "🙏", "🤝", "❤️",
-  "🔥", "✨", "🎉", "💯", "🚀", "👀", "💬", "✅",
-];
+import { EMOJI_LIST, IMAGE_ACCEPT_TYPES, MAX_MESSAGE_LENGTH } from "../constants";
+import { validateImageFile } from "../lib/utils";
 
 const MessageInput = () => {
   const [text, setText] = useState("");
@@ -74,14 +59,9 @@ const MessageInput = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      toast.error("Image size must be less than 5MB");
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
       e.target.value = "";
       return;
     }
@@ -230,7 +210,7 @@ const MessageInput = () => {
             type="text"
             className="w-full input input-bordered rounded-lg input-sm sm:input-md min-w-0"
             placeholder="Type a message..."
-            maxLength={5000}
+            maxLength={MAX_MESSAGE_LENGTH}
             value={text}
             onChange={handleTextChange}
             onBlur={() => emitStopTyping()}
@@ -238,7 +218,7 @@ const MessageInput = () => {
           />
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
+            accept={IMAGE_ACCEPT_TYPES}
             className="hidden"
             ref={fileInputRef}
             onChange={handleImageChange}
