@@ -6,6 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import { EMOJI_LIST, IMAGE_ACCEPT_TYPES, MAX_MESSAGE_LENGTH } from "../constants";
 import { validateImageFile } from "../lib/utils";
 
+/** Conversation message composer supporting text, image previews, typing events, and emoji insertion. */
 const MessageInput = () => {
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
@@ -249,6 +250,15 @@ const MessageInput = () => {
           )}
         </button>
       </form>
+      {text.length >= 4000 && (
+        <p
+          className={`text-[11px] text-right mt-1 ${
+            text.length >= 4800 ? "text-warning font-medium" : "text-base-content/50"
+          }`}
+        >
+          {text.length}/{MAX_MESSAGE_LENGTH}
+        </p>
+      )}
     </div>
   );
 };
