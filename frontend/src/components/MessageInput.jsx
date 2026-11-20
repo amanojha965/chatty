@@ -80,6 +80,7 @@ const MessageInput = () => {
   const removeImage = () => {
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    textInputRef.current?.focus();
   };
 
   const handleTextChange = (e) => {
@@ -173,6 +174,7 @@ const MessageInput = () => {
           <button
             type="button"
             aria-label="Toggle emoji picker"
+            title="Emoji picker"
             aria-expanded={showEmojiPicker}
             className={`btn btn-circle btn-sm sm:btn-md btn-ghost ${
               showEmojiPicker ? "text-primary bg-base-200" : "text-base-content/60"
@@ -194,6 +196,7 @@ const MessageInput = () => {
                   <button
                     key={emoji}
                     type="button"
+                    aria-label={`Insert emoji ${emoji}`}
                     onClick={() => handleEmojiSelect(emoji)}
                     className="btn btn-ghost btn-xs h-8 text-lg p-0 hover:bg-base-300"
                   >
@@ -228,6 +231,7 @@ const MessageInput = () => {
           <button
             type="button"
             aria-label="Attach image"
+            title="Attach image"
             className={`btn btn-circle btn-sm sm:btn-md btn-ghost shrink-0 ${
               imagePreview ? "text-emerald-500" : "text-base-content/60"
             }`}
@@ -240,6 +244,7 @@ const MessageInput = () => {
         <button
           type="submit"
           aria-label="Send message"
+          title="Send message"
           className="btn btn-primary btn-sm sm:btn-md btn-circle shrink-0"
           disabled={(!text.trim() && !imagePreview) || isSendingMessage}
         >
