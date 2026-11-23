@@ -17,6 +17,14 @@ const MessageInput = () => {
   const emojiWrapperRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const lastTypingEmitRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const { sendMessage, isSendingMessage, emitTyping, emitStopTyping, selectedUser } =
     useChatStore(
@@ -69,10 +77,15 @@ const MessageInput = () => {
 
     const reader = new FileReader();
     reader.onloadend = () => {
-      setImagePreview(reader.result);
+      if (isMountedRef.current) {
+        setImagePreview(reader.result);
+        textInputRef.current?.focus();
+      }
     };
     reader.onerror = () => {
-      toast.error("Failed to read selected image");
+      if (isMountedRef.current) {
+        toast.error("Failed to read selected image");
+      }
     };
     reader.readAsDataURL(file);
   };
