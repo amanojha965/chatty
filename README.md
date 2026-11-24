@@ -122,6 +122,13 @@ npm run build
 npm start
 ```
 
+## Keyboard Shortcuts & Chat UX
+
+- **In-Conversation Search:** Press `Enter` to jump to the next match, `Shift+Enter` for the previous match, and `Escape` to close search.
+- **Contact Search:** Press `Escape` inside the sidebar search field to clear the current filter.
+- **Image Preview Modal:** Click any chat image attachment to view full size; press `Escape` or click outside to close.
+- **Calendar Date Dividers & Jump-to-Latest:** Messages are grouped by day (`Today`, `Yesterday`, or date) with a floating scroll-to-bottom button when scrolled up.
+
 ## Testing & Linting
 
 ```shell
