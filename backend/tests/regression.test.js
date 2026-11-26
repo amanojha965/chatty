@@ -14,7 +14,8 @@ import {
   searchMessages,
   sendMessage,
 } from "../src/controllers/message.controller.js";
-import { getReceiverSocketId } from "../src/lib/socket.js";
+import { getOnlineUserIds, getReceiverSocketId } from "../src/lib/socket.js";
+import { isCloudinaryConfigured } from "../src/lib/cloudinary.js";
 import User from "../src/models/user.model.js";
 import Message from "../src/models/message.model.js";
 
@@ -444,6 +445,30 @@ describe("Message controller input guards and socket lookup", () => {
       loginRes
     );
     assert.equal(loginRes.statusCode, 400);
+  });
+
+  it("isCloudinaryConfigured returns true only when all three credentials are set", () => {
+    const prev = {
+      name: process.env.CLOUDINARY_CLOUD_NAME,
+      key: process.env.CLOUDINARY_API_KEY,
+      secret: process.env.CLOUDINARY_API_SECRET,
+    };
+    try {
+      process.env.CLOUDINARY_CLOUD_NAME = "demo";
+      process.env.CLOUDINARY_API_KEY = "key";
+      process.env.CLOUDINARY_API_SECRET = "secret";
+      assert.equal(isCloudinaryConfigured(), true);
+
+      delete process.env.CLOUDINARY_API_SECRET;
+      assert.equal(isCloudinaryConfigured(), false);
+    } finally {
+      if (prev.name !== undefined) process.env.CLOUDINARY_CLOUD_NAME = prev.name;
+      else delete process.env.CLOUDINARY_CLOUD_NAME;
+      if (prev.key !== undefined) process.env.CLOUDINARY_API_KEY = prev.key;
+      else delete process.env.CLOUDINARY_API_KEY;
+      if (prev.secret !== undefined) process.env.CLOUDINARY_API_SECRET = prev.secret;
+      else delete process.env.CLOUDINARY_API_SECRET;
+    }
   });
 
   it("getReceiverSocketId returns undefined for offline users", () => {
