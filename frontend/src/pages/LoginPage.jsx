@@ -6,6 +6,7 @@ import { Eye, EyeOff, Loader2, Lock, Mail, MessageSquare } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
 
+/** Authentication page allowing existing users to sign in with email and password. */
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -80,6 +81,8 @@ const LoginPage = () => {
                   id="login-email"
                   type="email"
                   autoComplete="email"
+                  autoFocus
+                  disabled={isLoggingIn}
                   className="input input-bordered w-full pl-10"
                   maxLength={50}
                   placeholder="you@example.com"
@@ -104,6 +107,7 @@ const LoginPage = () => {
                   id="login-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  disabled={isLoggingIn}
                   className="input input-bordered w-full pl-10 pr-10"
                   maxLength={20}
                   placeholder="••••••••"
