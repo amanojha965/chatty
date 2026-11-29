@@ -157,7 +157,7 @@ npm run build --prefix frontend
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | No | Server and MongoDB connection status |
+| `GET` | `/api/health` | No | Server health, DB state, uptime, and ISO timestamp |
 | `POST` | `/api/auth/signup` | No | Register account (`fullName`, `email`, `password`) and set JWT cookie |
 | `POST` | `/api/auth/login` | No | Authenticate user and set JWT cookie |
 | `POST` | `/api/auth/logout` | No | Clear JWT cookie |
@@ -179,6 +179,7 @@ npm run build --prefix frontend
 - **Cookie-Based JWT Auth:** Tokens are stored in `HttpOnly`, `SameSite=Strict` cookies with `Secure` enabled automatically for HTTPS production origins.
 - **Rate Limiting & Validation:** General API traffic (300 req / 15 min) and auth endpoints (20 req / 15 min) are rate-limited; payloads are validated with Joi and bounded in Mongoose.
 - **HTTP Hardening:** Express sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies`, and `Permissions-Policy` headers.
+- **Graceful Shutdown:** `SIGINT` and `SIGTERM` close active Socket.IO connections, stop the HTTP server, and disconnect Mongoose cleanly.
 
 ## Troubleshooting
 
