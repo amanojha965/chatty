@@ -471,7 +471,10 @@ describe("Message controller input guards and socket lookup", () => {
     }
   });
 
-  it("getReceiverSocketId returns undefined for offline users", () => {
+  it("getReceiverSocketId and getOnlineUserIds handle offline and empty inputs", () => {
     assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
+    assert.equal(getReceiverSocketId(""), undefined);
+    assert.equal(getReceiverSocketId(null), undefined);
+    assert.ok(Array.isArray(getOnlineUserIds()));
   });
 });
