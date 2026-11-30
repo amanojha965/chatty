@@ -7,6 +7,7 @@ import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
 
+/** Registration page with client-side validation and live password criteria guidance. */
 const SignUpPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -100,6 +101,8 @@ const SignUpPage = () => {
                   id="signup-fullname"
                   type="text"
                   autoComplete="name"
+                  autoFocus
+                  disabled={isSigningUp}
                   className="input input-bordered w-full pl-10"
                   maxLength={30}
                   placeholder="John Doe"
@@ -124,6 +127,7 @@ const SignUpPage = () => {
                   id="signup-email"
                   type="email"
                   autoComplete="email"
+                  disabled={isSigningUp}
                   className="input input-bordered w-full pl-10"
                   maxLength={50}
                   placeholder="you@example.com"
@@ -148,6 +152,7 @@ const SignUpPage = () => {
                   id="signup-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
+                  disabled={isSigningUp}
                   className="input input-bordered w-full pl-10 pr-10"
                   maxLength={20}
                   placeholder="••••••••"
