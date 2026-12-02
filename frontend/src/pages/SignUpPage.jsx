@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
-import { Eye, EyeOff, Loader2, Lock, Mail, MessageSquare, User } from "lucide-react";
+import { Check, Circle, Eye, EyeOff, Loader2, Lock, Mail, MessageSquare, User } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import AuthImagePattern from "../components/AuthImagePattern";
@@ -172,11 +172,29 @@ const SignUpPage = () => {
                   )}
                 </button>
               </div>
-              <div className="text-xs text-base-content/60 mt-1 space-y-0.5">
+              <div className="text-xs text-base-content/60 mt-1.5 space-y-1">
                 <p>{formData.password.length}/20 characters</p>
-                <p>
-                  Must include uppercase, lowercase, number, and special character.
-                </p>
+                {formData.password.length > 0 ? (
+                  <ul className="grid grid-cols-2 gap-1 pt-0.5">
+                    {[
+                      { label: "6-20 characters", met: formData.password.length >= 6 && formData.password.length <= 20 },
+                      { label: "Uppercase letter", met: /[A-Z]/.test(formData.password) },
+                      { label: "Lowercase letter", met: /[a-z]/.test(formData.password) },
+                      { label: "Number", met: /\d/.test(formData.password) },
+                      { label: "Special character", met: /[^A-Za-z0-9\s]/.test(formData.password) },
+                    ].map((rule) => (
+                      <li
+                        key={rule.label}
+                        className={`flex items-center gap-1 ${rule.met ? "text-success" : "text-base-content/50"}`}
+                      >
+                        {rule.met ? <Check className="size-3 shrink-0" /> : <Circle className="size-2.5 shrink-0" />}
+                        <span>{rule.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Must include uppercase, lowercase, number, and special character.</p>
+                )}
               </div>
             </div>
 
