@@ -3,14 +3,8 @@ import { useAuthStore } from "../store/useAuthStore";
 import { Camera, Mail, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
-
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+import { IMAGE_ACCEPT_TYPES } from "../constants";
+import { validateImageFile } from "../lib/utils";
 
 const ProfilePage = () => {
   const { authUser, isUpdatingProfile, updateProfile } = useAuthStore(
@@ -34,14 +28,9 @@ const ProfilePage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size should be less than 5MB");
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
       e.target.value = "";
       return;
     }
@@ -95,7 +84,7 @@ const ProfilePage = () => {
                   type="file"
                   id="avatar-upload"
                   className="hidden"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  accept={IMAGE_ACCEPT_TYPES}
                   onChange={handleImageUpload}
                   disabled={isUpdatingProfile}
                 />
