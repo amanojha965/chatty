@@ -471,6 +471,27 @@ describe("Message controller input guards and socket lookup", () => {
     }
   });
 
+  it("User and Message Mongoose schemas normalize fields and enforce bounds", () => {
+    const userDoc = new User({
+      email: "  TEST@Example.COM ",
+      fullName: "  Jane Doe  ",
+      password: "hashedPassword123",
+    });
+    assert.equal(userDoc.validateSync(), undefined);
+    assert.equal(userDoc.email, "test@example.com");
+    assert.equal(userDoc.fullName, "Jane Doe");
+    assert.equal(userDoc.profilePic, "");
+
+    const msgDoc = new Message({
+      senderId: new mongoose.Types.ObjectId(),
+      receiverId: new mongoose.Types.ObjectId(),
+      text: "x".repeat(5001),
+    });
+    const msgErr = msgDoc.validateSync();
+    assert.ok(msgErr?.errors?.text);
+    assert.equal(msgDoc.seen, false);
+  });
+
   it("getReceiverSocketId and getOnlineUserIds handle offline and empty inputs", () => {
     assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
     assert.equal(getReceiverSocketId(""), undefined);
