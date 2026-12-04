@@ -6,12 +6,14 @@ import { useShallow } from "zustand/react/shallow";
 import { IMAGE_ACCEPT_TYPES } from "../constants";
 import { validateImageFile } from "../lib/utils";
 
+/** User profile page displaying account metadata and avatar upload controls. */
 const ProfilePage = () => {
-  const { authUser, isUpdatingProfile, updateProfile } = useAuthStore(
+  const { authUser, isUpdatingProfile, updateProfile, isSocketConnected } = useAuthStore(
     useShallow((s) => ({
       authUser: s.authUser,
       isUpdatingProfile: s.isUpdatingProfile,
       updateProfile: s.updateProfile,
+      isSocketConnected: s.isSocketConnected,
     }))
   );
   const [selectedImg, setSelectedImg] = useState(null);
@@ -71,6 +73,7 @@ const ProfilePage = () => {
               <label
                 htmlFor="avatar-upload"
                 aria-label="Upload profile photo"
+                title="Upload profile photo"
                 className={`
                   absolute bottom-0 right-0 
                   bg-base-content hover:scale-105
@@ -122,7 +125,21 @@ const ProfilePage = () => {
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between py-2 border-b border-base-content/15">
                 <span>Member Since</span>
-                <span>{authUser?.createdAt?.split("T")[0] || "N/A"}</span>
+                <span>
+                  {authUser?.createdAt
+                    ? new Date(authUser.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "N/A"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-2 border-b border-base-content/15">
+                <span>Realtime Connection</span>
+                <span className={`font-medium ${isSocketConnected ? "text-success" : "text-warning"}`}>
+                  {isSocketConnected ? "Connected" : "Reconnecting"}
+                </span>
               </div>
               <div className="flex items-center justify-between py-2">
                 <span>Account Status</span>
