@@ -181,6 +181,12 @@ npm run build --prefix frontend
 - **HTTP Hardening:** Express sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies`, and `Permissions-Policy` headers.
 - **Graceful Shutdown:** `SIGINT` and `SIGTERM` close active Socket.IO connections, stop the HTTP server, and disconnect Mongoose cleanly.
 
+## Contributing & Code Conventions
+
+- Keep React components accessible (`aria-label`, `aria-live`, keyboard dismissal) and avoid unused exports or variables caught by `npm run lint --prefix frontend`.
+- Document exported backend helpers, middleware, and Zustand store actions with concise JSDoc comments.
+- Run `npm test --prefix backend` and `npm run build --prefix frontend` before submitting changes.
+
 ## Troubleshooting
 
 - **MongoDB connection fails on startup:** Verify `MONGODB_URI` in `backend/.env` and ensure your IP is allowlisted in Atlas (or local `mongod` is running).
