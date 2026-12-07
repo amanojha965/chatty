@@ -16,6 +16,7 @@ import {
 } from "../src/controllers/message.controller.js";
 import { getOnlineUserIds, getReceiverSocketId } from "../src/lib/socket.js";
 import { isCloudinaryConfigured } from "../src/lib/cloudinary.js";
+import { connectDB } from "../src/lib/db.js";
 import User from "../src/models/user.model.js";
 import Message from "../src/models/message.model.js";
 
@@ -490,6 +491,19 @@ describe("Message controller input guards and socket lookup", () => {
     const msgErr = msgDoc.validateSync();
     assert.ok(msgErr?.errors?.text);
     assert.equal(msgDoc.seen, false);
+  });
+
+  it("connectDB rejects with a clear error when MONGODB_URI is missing", async () => {
+    const prevUri = process.env.MONGODB_URI;
+    const origError = console.error;
+    delete process.env.MONGODB_URI;
+    console.error = () => {};
+    try {
+      await assert.rejects(() => connectDB(), /MONGODB_URI/);
+    } finally {
+      console.error = origError;
+      if (prevUri !== undefined) process.env.MONGODB_URI = prevUri;
+    }
   });
 
   it("getReceiverSocketId and getOnlineUserIds handle offline and empty inputs", () => {
