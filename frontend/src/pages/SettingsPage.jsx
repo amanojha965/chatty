@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
 import { Search, Send, X } from "lucide-react";
+import { formatMessageTime } from "../lib/utils";
 
 const PREVIEW_MESSAGES = [
-  { id: 1, content: "Hey! How's it going?", isSent: false },
-  { id: 2, content: "I'm doing great! Just working on some new features.", isSent: true },
+  { id: 1, content: "Hey! How's it going?", isSent: false, time: "2026-01-01T12:00:00" },
+  { id: 2, content: "I'm doing great! Just working on some new features.", isSent: true, time: "2026-01-01T12:02:00" },
 ];
 
 /** Application settings page for live DaisyUI theme selection and preview. */
@@ -23,7 +24,10 @@ const SettingsPage = () => {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">Theme</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">Theme</h2>
+              <span className="badge badge-primary badge-sm capitalize">{theme}</span>
+            </div>
             <p className="text-sm text-base-content/70">Choose a theme for your chat interface</p>
           </div>
           <div className="relative w-full sm:w-64">
@@ -129,7 +133,7 @@ const SettingsPage = () => {
                             ${message.isSent ? "text-primary-content/70" : "text-base-content/70"}
                           `}
                         >
-                          12:00 PM
+                          {formatMessageTime(message.time)}
                         </p>
                       </div>
                     </div>
