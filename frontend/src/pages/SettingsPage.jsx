@@ -1,25 +1,68 @@
+import { useMemo, useState } from "react";
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
-import { Send } from "lucide-react";
+import { Search, Send, X } from "lucide-react";
 
 const PREVIEW_MESSAGES = [
   { id: 1, content: "Hey! How's it going?", isSent: false },
   { id: 2, content: "I'm doing great! Just working on some new features.", isSent: true },
 ];
 
+/** Application settings page for live DaisyUI theme selection and preview. */
 const SettingsPage = () => {
   const { theme, setTheme } = useThemeStore();
+  const [themeQuery, setThemeQuery] = useState("");
+
+  const filteredThemes = useMemo(() => {
+    const q = themeQuery.trim().toLowerCase();
+    return q ? THEMES.filter((t) => t.includes(q)) : THEMES;
+  }, [themeQuery]);
 
   return (
     <div className="min-h-screen container mx-auto px-4 pt-20 pb-10 max-w-5xl">
       <div className="space-y-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Theme</h2>
-          <p className="text-sm text-base-content/70">Choose a theme for your chat interface</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">Theme</h2>
+            <p className="text-sm text-base-content/70">Choose a theme for your chat interface</p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="size-4 text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={themeQuery}
+              onChange={(e) => setThemeQuery(e.target.value)}
+              placeholder="Filter themes..."
+              aria-label="Filter themes"
+              className="input input-bordered input-sm w-full pl-9 pr-8"
+            />
+            {themeQuery && (
+              <button
+                type="button"
+                onClick={() => setThemeQuery("")}
+                aria-label="Clear theme filter"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
+        {filteredThemes.length === 0 ? (
+          <div className="text-center py-8 text-sm text-base-content/60 space-y-2">
+            <p>No themes match &quot;{themeQuery.trim()}&quot;</p>
+            <button
+              type="button"
+              onClick={() => setThemeQuery("")}
+              className="link link-primary text-xs"
+            >
+              Show all {THEMES.length} themes
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-          {THEMES.map((t) => (
+          {filteredThemes.map((t) => (
             <button
               key={t}
               type="button"
@@ -44,6 +87,7 @@ const SettingsPage = () => {
             </button>
           ))}
         </div>
+        )}
 
         {/* Preview Section */}
         <h3 className="text-lg font-semibold mb-3">Preview</h3>
