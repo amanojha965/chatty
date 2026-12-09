@@ -22,7 +22,9 @@ Chatty is a real-time messaging application built with the MERN stack (MongoDB, 
   - Built-in emoji picker popover
   - Responsive mobile, tablet, and desktop layouts with mobile contact/chat view switching
   - Offline network status banner and retryable loading/error states
-  - 32 selectable DaisyUI themes persisted in `localStorage`
+  - Calendar date separators, hover timestamp tooltips, and floating jump-to-latest button
+  - Live signup password requirement checklist and inline login field validation
+  - 32 selectable DaisyUI themes with instant filter search persisted in `localStorage`
 
 ## Tech Stack
 
