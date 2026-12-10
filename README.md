@@ -18,6 +18,7 @@ Chatty is a real-time messaging application built with the MERN stack (MongoDB, 
 - **Media & Rich Chat UI**
   - Profile avatar updates and chat image attachments uploaded to Cloudinary (5 MB limit, JPEG/PNG/WebP/GIF validation, automatic local temp-file cleanup)
   - Full-viewport image attachment preview modal
+  - In-conversation message search with match highlighting & navigation, plus sidebar contact search
   - Built-in emoji picker popover
   - Responsive mobile, tablet, and desktop layouts with mobile contact/chat view switching
   - Offline network status banner and retryable loading/error states
@@ -141,6 +142,7 @@ npm run build --prefix frontend
 | `GET` | `/api/auth/check` | Yes | Return authenticated user profile |
 | `PUT` | `/api/auth/update-profile` | Yes | Upload profile picture (`multipart/form-data` field `profilePic`) |
 | `GET` | `/api/messages/users` | Yes | List contacts excluding current user |
+| `GET` | `/api/messages/search/:id?q=` | Yes | Search messages inside conversation with user `:id` |
 | `GET` | `/api/messages/:id` | Yes | Fetch conversation history and mark incoming messages as seen |
 | `POST` | `/api/messages/send/:id` | Yes | Send text and/or base64 image message |
 | `PUT` | `/api/messages/seen/:id` | Yes | Mark messages from sender `:id` as seen |

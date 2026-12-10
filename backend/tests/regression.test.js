@@ -10,6 +10,7 @@ import { protectRoute } from "../src/middleware/auth.middleware.js";
 import {
   getMessages,
   markMessagesAsSeen,
+  searchMessages,
   sendMessage,
 } from "../src/controllers/message.controller.js";
 import { getReceiverSocketId } from "../src/lib/socket.js";
@@ -180,6 +181,32 @@ describe("Message controller input guards and socket lookup", () => {
       res3
     );
     assert.equal(res3.statusCode, 400);
+
+    const res4 = createMockRes();
+    await searchMessages(
+      { params: { id: "not-an-id" }, query: { q: "hi" }, user: { _id: fakeUserId } },
+      res4
+    );
+    assert.equal(res4.statusCode, 400);
+  });
+
+  it("rejects empty or oversized search queries in searchMessages", async () => {
+    const fakeUserId = new mongoose.Types.ObjectId();
+    const validTargetId = new mongoose.Types.ObjectId().toString();
+
+    const emptyRes = createMockRes();
+    await searchMessages(
+      { params: { id: validTargetId }, query: { q: "   " }, user: { _id: fakeUserId } },
+      emptyRes
+    );
+    assert.equal(emptyRes.statusCode, 400);
+
+    const longRes = createMockRes();
+    await searchMessages(
+      { params: { id: validTargetId }, query: { q: "x".repeat(101) }, user: { _id: fakeUserId } },
+      longRes
+    );
+    assert.equal(longRes.statusCode, 400);
   });
 
   it("rejects empty text and invalid base64 image payloads", async () => {
