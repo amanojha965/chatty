@@ -47,14 +47,15 @@ const Sidebar = () => {
 
   return (
     <aside
+      aria-label="Contacts list"
       className={`${
         selectedUser ? "hidden md:flex" : "flex"
-      } h-full w-full md:w-72 border-r border-base-300 flex-col transition-all duration-200 shrink-0`}
+      } h-full min-h-0 w-full md:w-64 lg:w-72 xl:w-80 border-r border-base-300 flex-col transition-all duration-200 shrink-0`}
     >
-      <div className="border-b border-base-300 w-full p-4 sm:p-5">
+      <div className="border-b border-base-300 w-full p-3.5 sm:p-4 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="size-6" />
+            <Users className="size-5 sm:size-6" />
             <span className="font-medium">Contacts</span>
           </div>
           {(contactSearch.trim() || showOnlineOnly) && (
@@ -77,22 +78,22 @@ const Sidebar = () => {
             }}
             placeholder="Search contacts..."
             aria-label="Search contacts"
-            className="input input-bordered input-sm w-full pl-9 pr-8"
+            className="input input-bordered input-sm h-10 sm:h-9 w-full pl-9 pr-10"
           />
           {contactSearch && (
             <button
               type="button"
               onClick={() => setContactSearch("")}
               aria-label="Clear contact search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+              className="absolute right-1 top-1/2 -translate-y-1/2 size-9 flex items-center justify-center rounded-md text-base-content/50 hover:text-base-content"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <label className="cursor-pointer flex items-center gap-2">
+        <div className="mt-1.5 flex items-center justify-between gap-2 min-h-11">
+          <label className="cursor-pointer flex items-center gap-2.5 min-h-11 pr-2">
             <input
               type="checkbox"
               checked={showOnlineOnly}
@@ -101,15 +102,15 @@ const Sidebar = () => {
             />
             <span className="text-sm">Show online only</span>
           </label>
-          <span className="text-xs text-base-content/60">({onlineContactsCount} online)</span>
+          <span className="text-xs text-base-content/60 shrink-0">({onlineContactsCount} online)</span>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto w-full py-2">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain w-full py-2">
         {usersError ? (
           <div className="text-center px-4 py-8 space-y-3">
             <p className="text-sm text-error">{usersError}</p>
-            <button type="button" onClick={getUsers} className="btn btn-sm btn-outline gap-2">
+            <button type="button" onClick={getUsers} className="btn btn-sm btn-outline gap-2 min-h-10">
               <RefreshCw className="size-4" />
               Retry
             </button>
@@ -125,7 +126,7 @@ const Sidebar = () => {
                 aria-current={selectedUser?._id === user._id ? "true" : undefined}
                 onClick={() => setSelectedUser(user)}
                 className={`
-                  w-full p-3 flex items-center gap-3
+                  w-full px-3 py-2.5 min-h-[60px] flex items-center gap-3
                   hover:bg-base-300/70 transition-colors
                   ${selectedUser?._id === user._id ? "bg-base-300 ring-1 ring-base-300" : ""}
                 `}
@@ -134,10 +135,13 @@ const Sidebar = () => {
                   <img
                     src={user.profilePic || "/avatar.png"}
                     alt={user.fullName}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
+                      e.currentTarget.onerror = null;
                       e.currentTarget.src = "/avatar.png";
                     }}
-                    className="size-12 object-cover rounded-full"
+                    className="size-11 sm:size-12 object-cover rounded-full border border-base-300"
                   />
                   {isOnline && (
                     <span

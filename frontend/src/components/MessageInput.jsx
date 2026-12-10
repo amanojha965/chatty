@@ -159,10 +159,10 @@ const MessageInput = () => {
   };
 
   return (
-    <div className="p-3 sm:p-4 w-full border-t border-base-300 bg-base-100 shrink-0 relative">
+    <div className="px-2.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-4 w-full border-t border-base-300 bg-base-100 shrink-0 relative">
       {imagePreview && (
-        <div className="mb-3 flex items-center gap-2">
-          <div className="relative">
+        <div className="mb-2.5 flex items-center gap-2">
+          <div className="relative inline-block">
             <img
               src={imagePreview}
               alt="Preview"
@@ -171,25 +171,26 @@ const MessageInput = () => {
             <button
               onClick={removeImage}
               aria-label="Remove selected image"
-              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-base-300
+              title="Remove selected image"
+              className="absolute -top-2 -right-2 size-6 rounded-full bg-base-300 border border-base-content/20
               flex items-center justify-center shadow"
               type="button"
               disabled={isSendingMessage}
             >
-              <X className="size-3" />
+              <X className="size-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSendMessage} className="flex items-center gap-1.5 sm:gap-2">
-        <div className="relative" ref={emojiWrapperRef}>
+      <form onSubmit={handleSendMessage} className="flex items-center gap-1 sm:gap-2 min-w-0">
+        <div className="relative shrink-0" ref={emojiWrapperRef}>
           <button
             type="button"
             aria-label="Toggle emoji picker"
             title="Emoji picker"
             aria-expanded={showEmojiPicker}
-            className={`btn btn-circle btn-sm sm:btn-md btn-ghost ${
+            className={`btn btn-circle btn-ghost size-11 sm:size-10 min-h-11 min-w-11 sm:min-h-10 sm:min-w-10 ${
               showEmojiPicker ? "text-primary bg-base-200" : "text-base-content/60"
             }`}
             onClick={() => setShowEmojiPicker((prev) => !prev)}
@@ -202,7 +203,7 @@ const MessageInput = () => {
             <div
               role="dialog"
               aria-label="Emoji picker"
-              className="absolute bottom-full left-0 mb-2 z-30 w-64 sm:w-72 p-2.5 rounded-xl bg-base-200 border border-base-300 shadow-xl"
+              className="absolute bottom-full left-0 mb-2 z-30 w-64 sm:w-72 max-w-[calc(100vw-1.5rem)] max-h-[min(17rem,42dvh)] overflow-y-auto overscroll-contain p-2.5 rounded-xl bg-base-200 border border-base-300 shadow-xl"
             >
               <div className="grid grid-cols-8 gap-1">
                 {EMOJI_LIST.map((emoji) => (
@@ -211,7 +212,7 @@ const MessageInput = () => {
                     type="button"
                     aria-label={`Insert emoji ${emoji}`}
                     onClick={() => handleEmojiSelect(emoji)}
-                    className="btn btn-ghost btn-xs h-8 text-lg p-0 hover:bg-base-300"
+                    className="btn btn-ghost btn-xs h-9 sm:h-8 min-h-0 text-lg p-0 hover:bg-base-300"
                   >
                     {emoji}
                   </button>
@@ -221,11 +222,13 @@ const MessageInput = () => {
           )}
         </div>
 
-        <div className="flex-1 flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex-1 flex items-center gap-1 sm:gap-2 min-w-0">
           <input
             ref={textInputRef}
             type="text"
-            className="w-full input input-bordered rounded-lg input-sm sm:input-md min-w-0"
+            enterKeyHint="send"
+            aria-label="Message text"
+            className="w-full input input-bordered rounded-lg h-11 sm:h-10 min-h-0 text-sm sm:text-base min-w-0"
             placeholder="Type a message..."
             maxLength={MAX_MESSAGE_LENGTH}
             value={text}
@@ -245,7 +248,7 @@ const MessageInput = () => {
             type="button"
             aria-label="Attach image"
             title="Attach image"
-            className={`btn btn-circle btn-sm sm:btn-md btn-ghost shrink-0 ${
+            className={`btn btn-circle btn-ghost size-11 sm:size-10 min-h-11 min-w-11 sm:min-h-10 sm:min-w-10 shrink-0 ${
               imagePreview ? "text-emerald-500" : "text-base-content/60"
             }`}
             onClick={() => fileInputRef.current?.click()}
@@ -258,7 +261,7 @@ const MessageInput = () => {
           type="submit"
           aria-label="Send message"
           title="Send message"
-          className="btn btn-primary btn-sm sm:btn-md btn-circle shrink-0"
+          className="btn btn-primary btn-circle size-11 sm:size-10 min-h-11 min-w-11 sm:min-h-10 sm:min-w-10 shrink-0"
           disabled={(!text.trim() && !imagePreview) || isSendingMessage}
         >
           {isSendingMessage ? (
