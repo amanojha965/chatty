@@ -20,27 +20,28 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
   const isTyping = typingUsers.includes(selectedUser._id);
 
   return (
-    <div className="p-2.5 sm:p-3 border-b border-base-300 bg-base-100 shrink-0">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+    <div className="px-2 sm:px-3 py-2 border-b border-base-300 bg-base-100 shrink-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {/* Back button on mobile */}
           <button
             type="button"
             onClick={() => setSelectedUser(null)}
             aria-label="Back to contacts"
             title="Back to contacts"
-            className="btn btn-ghost btn-sm btn-circle md:hidden shrink-0"
+            className="btn btn-ghost btn-circle size-11 min-h-11 min-w-11 md:hidden shrink-0"
           >
             <ArrowLeft className="size-5" />
           </button>
 
           {/* Avatar */}
-          <div className="avatar shrink-0">
-            <div className="size-10 rounded-full relative">
+          <div className="avatar shrink-0 relative">
+            <div className="size-10 rounded-full border border-base-300 overflow-hidden">
               <img
                 src={selectedUser.profilePic || "/avatar.png"}
                 alt={selectedUser.fullName}
                 onError={(e) => {
+                  e.currentTarget.onerror = null;
                   e.currentTarget.src = "/avatar.png";
                 }}
               />
@@ -58,7 +59,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
             <h3 className="font-medium truncate">{selectedUser.fullName}</h3>
             <p
               aria-live="polite"
-              className={`text-xs sm:text-sm ${isTyping ? "text-primary font-medium" : "text-base-content/70"}`}
+              className={`text-xs sm:text-sm truncate ${isTyping ? "text-primary font-medium" : "text-base-content/70"}`}
             >
               {isTyping ? "Typing..." : isOnline ? "Online" : "Offline"}
             </p>
@@ -73,7 +74,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
               aria-label="Search messages"
               title="Search messages"
               aria-pressed={isSearchOpen}
-              className={`btn btn-ghost btn-sm btn-circle ${
+              className={`btn btn-ghost btn-circle size-11 sm:size-9 min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 ${
                 isSearchOpen ? "bg-base-200 text-primary" : ""
               }`}
             >
@@ -87,7 +88,7 @@ const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
             onClick={() => setSelectedUser(null)}
             aria-label="Close chat"
             title="Close chat"
-            className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
+            className="hidden md:inline-flex btn btn-ghost btn-circle size-9 min-h-9 min-w-9 shrink-0"
           >
             <X className="size-5" />
           </button>
