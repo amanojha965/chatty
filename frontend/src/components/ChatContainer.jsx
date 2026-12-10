@@ -77,6 +77,7 @@ const ChatContainer = () => {
   const closePreviewBtnRef = useRef(null);
   const lastFocusBeforeModalRef = useRef(null);
   const shouldAutoScrollRef = useRef(true);
+  const prevLastMessageIdRef = useRef(null);
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,6 +105,7 @@ const ChatContainer = () => {
     setActiveMatchIndex(0);
     setShowScrollToBottom(false);
     shouldAutoScrollRef.current = true;
+    prevLastMessageIdRef.current = null;
   }, [selectedUser?._id]);
 
   useEffect(() => {
@@ -135,8 +137,11 @@ const ChatContainer = () => {
   useEffect(() => {
     if (searchQuery.trim() || !messageEndRef.current) return;
     const lastMessage = messages[messages.length - 1];
-    const isOwnLatestMessage = lastMessage && lastMessage.senderId === authUser?._id;
-    if (shouldAutoScrollRef.current || isOwnLatestMessage) {
+    const lastMessageId = lastMessage?._id || null;
+    const hasNewMessage = Boolean(lastMessageId && lastMessageId !== prevLastMessageIdRef.current);
+    prevLastMessageIdRef.current = lastMessageId;
+    const isOwnNewMessage = hasNewMessage && lastMessage.senderId === authUser?._id;
+    if (shouldAutoScrollRef.current || isOwnNewMessage) {
       messageEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isSelectedUserTyping, searchQuery, authUser?._id]);
