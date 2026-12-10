@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
 
 const SignUpPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -14,34 +15,61 @@ const SignUpPage = () => {
     password: "",
   });
 
-  const { signup, isSigningUp } = useAuthStore();
+  const { signup, isSigningUp } = useAuthStore(
+    useShallow((s) => ({ signup: s.signup, isSigningUp: s.isSigningUp }))
+  );
 
   const validateForm = () => {
-    if (!formData.fullName.trim()) return toast.error("Full name is required");
-    if (!formData.email.trim()) return toast.error("Email is required");
-    if (!/\S+@\S+\.\S+/.test(formData.email)) return toast.error("Invalid email format");
-    if (!formData.password) return toast.error("Password is required");
+    const trimmedName = formData.fullName.trim();
+    const trimmedEmail = formData.email.trim();
 
-    if (formData.password.length < 6) return toast.error("Password must be at least 6 characters");
-    if (
-      !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$/.test(formData.password)
-    ) {
-      return toast.error("Password must contain uppercase, lowercase, number and special character");
+    if (!trimmedName) {
+      toast.error("Full name is required");
+      return false;
+    }
+    if (trimmedName.length < 3) {
+      toast.error("Full name must be at least 3 characters");
+      return false;
+    }
+    if (!trimmedEmail) {
+      toast.error("Email is required");
+      return false;
+    }
+    if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
+      toast.error("Invalid email format");
+      return false;
+    }
+    if (!formData.password) {
+      toast.error("Password is required");
+      return false;
+    }
+
+    if (formData.password.length < 6 || formData.password.length > 20) {
+      toast.error("Password must be between 6 and 20 characters");
+      return false;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{6,20}$/.test(formData.password)) {
+      toast.error("Password must contain uppercase, lowercase, number and special character");
+      return false;
     }
 
     return true;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const success = validateForm();
+    if (!validateForm()) return;
 
-    if (success === true) signup(formData);
+    await signup({
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim().toLowerCase(),
+      password: formData.password,
+    });
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
+    <div className="min-h-screen pt-16 grid lg:grid-cols-2">
       {/* left side */}
       <div className="flex flex-col justify-center items-center p-6 sm:p-12">
         <div className="w-full max-w-md space-y-8">
@@ -59,9 +87,9 @@ const SignUpPage = () => {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div className="form-control">
-              <label className="label">
+              <label className="label" htmlFor="signup-fullname">
                 <span className="label-text font-medium">Full Name</span>
               </label>
               <div className="relative">
@@ -69,23 +97,23 @@ const SignUpPage = () => {
                   <User className="size-5 text-base-content/40" />
                 </div>
                 <input
+                  id="signup-fullname"
                   type="text"
-                  className={`input input-bordered w-full pl-10`}
+                  autoComplete="name"
+                  className="input input-bordered w-full pl-10"
                   maxLength={30}
                   placeholder="John Doe"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 />
               </div>
-
+              <p className="text-xs text-base-content/60 mt-1">
+                {formData.fullName.length}/30 characters
+              </p>
             </div>
-            <div><p className="text-sm text-gray-500 mt-1">
-              {formData.fullName.length}/30 characters
-            </p></div>
-
 
             <div className="form-control">
-              <label className="label">
+              <label className="label" htmlFor="signup-email">
                 <span className="label-text font-medium">Email</span>
               </label>
               <div className="relative">
@@ -93,21 +121,23 @@ const SignUpPage = () => {
                   <Mail className="size-5 text-base-content/40" />
                 </div>
                 <input
+                  id="signup-email"
                   type="email"
-                  className={`input input-bordered w-full pl-10`}
+                  autoComplete="email"
+                  className="input input-bordered w-full pl-10"
                   maxLength={50}
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value.toLowerCase() })}
                 />
               </div>
+              <p className="text-xs text-base-content/60 mt-1">
+                {formData.email.length}/50 characters
+              </p>
             </div>
-            <div><p className="text-sm text-gray-500 mt-1">
-              {formData.email.length}/50 characters
-            </p></div>
 
             <div className="form-control">
-              <label className="label">
+              <label className="label" htmlFor="signup-password">
                 <span className="label-text font-medium">Password</span>
               </label>
               <div className="relative">
@@ -115,16 +145,18 @@ const SignUpPage = () => {
                   <Lock className="size-5 text-base-content/40" />
                 </div>
                 <input
+                  id="signup-password"
                   type={showPassword ? "text" : "password"}
-                  className={`input input-bordered w-full pl-10`}
+                  autoComplete="new-password"
+                  className="input input-bordered w-full pl-10 pr-10"
                   maxLength={20}
-
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   onClick={() => setShowPassword(!showPassword)}
                 >
@@ -135,12 +167,13 @@ const SignUpPage = () => {
                   )}
                 </button>
               </div>
+              <div className="text-xs text-base-content/60 mt-1 space-y-0.5">
+                <p>{formData.password.length}/20 characters</p>
+                <p>
+                  Must include uppercase, lowercase, number, and special character.
+                </p>
+              </div>
             </div>
-            <div><p className="text-sm text-gray-500 mt-1">
-              {formData.password.length}/20 characters
-
-              ------------"Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
-            </p></div>
 
             <button type="submit" className="btn btn-primary w-full" disabled={isSigningUp}>
               {isSigningUp ? (

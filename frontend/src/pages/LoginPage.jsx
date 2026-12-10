@@ -3,6 +3,8 @@ import { useAuthStore } from "../store/useAuthStore";
 import AuthImagePattern from "../components/AuthImagePattern";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Loader2, Lock, Mail, MessageSquare } from "lucide-react";
+import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -10,15 +12,43 @@ const LoginPage = () => {
     email: "",
     password: "",
   });
-  const { login, isLoggingIn } = useAuthStore();
+  const { login, isLoggingIn } = useAuthStore(
+    useShallow((s) => ({ login: s.login, isLoggingIn: s.isLoggingIn }))
+  );
+
+  const validateForm = () => {
+    const trimmedEmail = formData.email.trim();
+    if (!trimmedEmail) {
+      toast.error("Email is required");
+      return false;
+    }
+    if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
+      toast.error("Please enter a valid email address");
+      return false;
+    }
+    if (!formData.password) {
+      toast.error("Password is required");
+      return false;
+    }
+    if (formData.password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return false;
+    }
+    return true;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    login(formData);
+    if (!validateForm()) return;
+
+    await login({
+      email: formData.email.trim().toLowerCase(),
+      password: formData.password,
+    });
   };
 
   return (
-    <div className="h-screen grid lg:grid-cols-2">
+    <div className="min-h-screen pt-16 grid lg:grid-cols-2">
       {/* Left Side - Form */}
       <div className="flex flex-col justify-center items-center p-6 sm:p-12">
         <div className="w-full max-w-md space-y-8">
@@ -37,9 +67,9 @@ const LoginPage = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div className="form-control">
-              <label className="label">
+              <label className="label" htmlFor="login-email">
                 <span className="label-text font-medium">Email</span>
               </label>
               <div className="relative">
@@ -47,21 +77,23 @@ const LoginPage = () => {
                   <Mail className="h-5 w-5 text-base-content/40" />
                 </div>
                 <input
+                  id="login-email"
                   type="email"
-                  className={`input input-bordered w-full pl-10`}
+                  autoComplete="email"
+                  className="input input-bordered w-full pl-10"
                   maxLength={50}
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 />
               </div>
+              <p className="text-xs text-base-content/60 mt-1">
+                {formData.email.length}/50 characters
+              </p>
             </div>
-            <div><p className="text-sm text-gray-500 mt-1">
-              {formData.email.length}/50 characters
-            </p></div>
 
             <div className="form-control">
-              <label className="label">
+              <label className="label" htmlFor="login-password">
                 <span className="label-text font-medium">Password</span>
               </label>
               <div className="relative">
@@ -69,8 +101,10 @@ const LoginPage = () => {
                   <Lock className="h-5 w-5 text-base-content/40" />
                 </div>
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
-                  className={`input input-bordered w-full pl-10`}
+                  autoComplete="current-password"
+                  className="input input-bordered w-full pl-10 pr-10"
                   maxLength={20}
                   placeholder="••••••••"
                   value={formData.password}
@@ -78,6 +112,7 @@ const LoginPage = () => {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   onClick={() => setShowPassword(!showPassword)}
                 >
@@ -88,10 +123,10 @@ const LoginPage = () => {
                   )}
                 </button>
               </div>
+              <p className="text-xs text-base-content/60 mt-1">
+                {formData.password.length}/20 characters
+              </p>
             </div>
-            <div><p className="text-sm text-gray-500 mt-1">
-              {formData.password.length}/20 characters
-            </p></div>
 
             <button type="submit" className="btn btn-primary w-full" disabled={isLoggingIn}>
               {isLoggingIn ? (
