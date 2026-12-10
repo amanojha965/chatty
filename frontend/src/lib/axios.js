@@ -4,3 +4,44 @@ export const axiosInstance = axios.create({
   baseURL: import.meta.env.MODE === "development" ? "http://localhost:5001/api" : "/api",
   withCredentials: true,
 });
+
+let isInterceptorConfigured = false;
+
+export const setupAxiosInterceptors = (onUnauthorized) => {
+  if (isInterceptorConfigured) return;
+  isInterceptorConfigured = true;
+
+  axiosInstance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      const requestUrl = error.config?.url || "";
+      const isAuthLifecycleEndpoint =
+        requestUrl.includes("/auth/login") ||
+        requestUrl.includes("/auth/signup") ||
+        requestUrl.includes("/auth/check") ||
+        requestUrl.includes("/auth/logout");
+
+      if (error.response?.status === 401 && !isAuthLifecycleEndpoint) {
+        onUnauthorized?.();
+      }
+
+      return Promise.reject(error);
+    }
+  );
+};
+
+export const getApiErrorMessage = (error, fallback = "Something went wrong") => {
+  if (!error.response) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return "You appear to be offline. Please check your internet connection.";
+    }
+    return "Unable to reach the server. Please try again.";
+  }
+
+  return (
+    error.response?.data?.message ||
+    error.response?.data?.errors?.[0] ||
+    error.response?.data?.error ||
+    fallback
+  );
+};
