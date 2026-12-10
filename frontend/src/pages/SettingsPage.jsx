@@ -20,7 +20,7 @@ const SettingsPage = () => {
   }, [themeQuery]);
 
   return (
-    <div className="min-h-screen container mx-auto px-4 pt-20 pb-10 max-w-5xl">
+    <div className="flex-1 container mx-auto px-3 sm:px-4 py-6 sm:py-10 max-w-5xl min-w-0">
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-col gap-1">
