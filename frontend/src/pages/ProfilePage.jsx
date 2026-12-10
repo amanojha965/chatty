@@ -66,6 +66,7 @@ const ProfilePage = () => {
                 src={selectedImg || authUser?.profilePic || "/avatar.png"}
                 alt={authUser?.fullName || "Profile"}
                 onError={(e) => {
+                  e.currentTarget.onerror = null;
                   e.currentTarget.src = "/avatar.png";
                 }}
                 className="size-32 rounded-full object-cover border-4 border-base-100"
@@ -77,8 +78,8 @@ const ProfilePage = () => {
                 className={`
                   absolute bottom-0 right-0 
                   bg-base-content hover:scale-105
-                  p-2 rounded-full cursor-pointer 
-                  transition-all duration-200
+                  size-10 flex items-center justify-center rounded-full cursor-pointer 
+                  transition-all duration-200 shadow-md
                   ${isUpdatingProfile ? "animate-pulse pointer-events-none" : ""}
                 `}
               >
@@ -123,7 +124,7 @@ const ProfilePage = () => {
           <div className="mt-6 bg-base-200 rounded-xl p-6">
             <h2 className="text-lg font-medium mb-4">Account Information</h2>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-base-content/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-base-content/15">
                 <span>Member Since</span>
                 <span>
                   {authUser?.createdAt
@@ -135,13 +136,13 @@ const ProfilePage = () => {
                     : "N/A"}
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-base-content/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-base-content/15">
                 <span>Realtime Connection</span>
                 <span className={`font-medium ${isSocketConnected ? "text-success" : "text-warning"}`}>
                   {isSocketConnected ? "Connected" : "Reconnecting"}
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>Account Status</span>
                 <span className="text-green-500 font-medium">Active</span>
               </div>
