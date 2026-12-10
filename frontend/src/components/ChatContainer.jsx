@@ -1,5 +1,5 @@
 import { useChatStore } from "../store/useChatStore";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import ChatHeader from "./ChatHeader";
@@ -7,7 +7,35 @@ import MessageInput from "./MessageInput";
 import MessageSkeleton from "./skeletons/MessageSkeleton";
 import { useAuthStore } from "../store/useAuthStore";
 import { formatMessageTime } from "../lib/utils";
-import { Check, CheckCheck, MessageSquare, RefreshCw, X } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronUp,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
+
+const renderHighlightedText = (text, query) => {
+  const trimmed = query.trim();
+  if (!trimmed) return text;
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(`(${escaped})`, "gi");
+  const parts = text.split(regex);
+  const lowerQuery = trimmed.toLowerCase();
+
+  return parts.map((part, idx) =>
+    part.toLowerCase() === lowerQuery ? (
+      <mark key={idx} className="bg-warning/50 text-base-content rounded px-0.5">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+};
 
 const ChatContainer = () => {
   const {
@@ -35,9 +63,47 @@ const ChatContainer = () => {
     useShallow((s) => ({ authUser: s.authUser, socket: s.socket }))
   );
   const messageEndRef = useRef(null);
+  const messageItemRefs = useRef(new Map());
+  const searchInputRef = useRef(null);
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
 
   const isSelectedUserTyping = selectedUser ? typingUsers.includes(selectedUser._id) : false;
+
+  const matchingMessageIds = useMemo(() => {
+    const trimmed = searchQuery.trim().toLowerCase();
+    if (!trimmed) return [];
+    return messages
+      .filter((msg) => typeof msg.text === "string" && msg.text.toLowerCase().includes(trimmed))
+      .map((msg) => msg._id);
+  }, [messages, searchQuery]);
+
+  const activeMatchedMessageId =
+    matchingMessageIds.length > 0
+      ? matchingMessageIds[activeMatchIndex % matchingMessageIds.length]
+      : null;
+
+  useEffect(() => {
+    setIsSearchOpen(false);
+    setSearchQuery("");
+    setActiveMatchIndex(0);
+  }, [selectedUser?._id]);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [isSearchOpen]);
+
+  useEffect(() => {
+    if (!activeMatchedMessageId) return;
+    const targetEl = messageItemRefs.current.get(activeMatchedMessageId);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [activeMatchedMessageId, activeMatchIndex]);
 
   useEffect(() => {
     if (!selectedUser?._id) return;
@@ -52,10 +118,10 @@ const ChatContainer = () => {
   }, [selectedUser?._id, socket, subscribeToMessages, unsubscribeFromMessages]);
 
   useEffect(() => {
-    if (messageEndRef.current) {
+    if (messageEndRef.current && !searchQuery.trim()) {
       messageEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, isSelectedUserTyping]);
+  }, [messages, isSelectedUserTyping, searchQuery]);
 
   useEffect(() => {
     if (!previewImageUrl) return;
@@ -66,12 +132,31 @@ const ChatContainer = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [previewImageUrl]);
 
+  const toggleSearch = () => {
+    setIsSearchOpen((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSearchQuery("");
+        setActiveMatchIndex(0);
+      }
+      return next;
+    });
+  };
+
+  const handleCycleMatch = (direction) => {
+    if (matchingMessageIds.length === 0) return;
+    setActiveMatchIndex((prev) => {
+      const len = matchingMessageIds.length;
+      return (prev + direction + len) % len;
+    });
+  };
+
   if (!selectedUser) return null;
 
   if (isMessagesLoading) {
     return (
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <ChatHeader />
+        <ChatHeader isSearchOpen={isSearchOpen} onToggleSearch={toggleSearch} />
         <MessageSkeleton />
         <MessageInput />
       </div>
@@ -80,7 +165,68 @@ const ChatContainer = () => {
 
   return (
     <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-      <ChatHeader />
+      <ChatHeader isSearchOpen={isSearchOpen} onToggleSearch={toggleSearch} />
+
+      {isSearchOpen && (
+        <div className="px-3 py-2 border-b border-base-300 bg-base-200/70 flex items-center gap-2 shrink-0">
+          <Search className="size-4 text-base-content/50 shrink-0" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setActiveMatchIndex(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                toggleSearch();
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                handleCycleMatch(e.shiftKey ? -1 : 1);
+              }
+            }}
+            placeholder="Search messages in this chat..."
+            aria-label="Search messages in conversation"
+            className="input input-bordered input-xs sm:input-sm flex-1 min-w-0"
+          />
+          {searchQuery.trim() && (
+            <span className="text-xs text-base-content/70 whitespace-nowrap">
+              {matchingMessageIds.length > 0
+                ? `${(activeMatchIndex % matchingMessageIds.length) + 1}/${matchingMessageIds.length}`
+                : "0/0"}
+            </span>
+          )}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleCycleMatch(-1)}
+              disabled={matchingMessageIds.length === 0}
+              aria-label="Previous match"
+              className="btn btn-ghost btn-xs btn-square"
+            >
+              <ChevronUp className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCycleMatch(1)}
+              disabled={matchingMessageIds.length === 0}
+              aria-label="Next match"
+              className="btn btn-ghost btn-xs btn-square"
+            >
+              <ChevronDown className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label="Close message search"
+              className="btn btn-ghost btn-xs btn-square"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
         {messagesError ? (
@@ -110,9 +256,14 @@ const ChatContainer = () => {
         ) : (
           messages.map((message) => {
             const isOwnMessage = message.senderId === authUser?._id;
+            const isActiveMatch = activeMatchedMessageId === message._id;
             return (
               <div
                 key={message._id}
+                ref={(el) => {
+                  if (el) messageItemRefs.current.set(message._id, el);
+                  else messageItemRefs.current.delete(message._id);
+                }}
                 className={`chat ${isOwnMessage ? "chat-end" : "chat-start"}`}
               >
                 <div className="chat-image avatar">
@@ -138,7 +289,7 @@ const ChatContainer = () => {
                 <div
                   className={`chat-bubble max-w-[85%] sm:max-w-[70%] flex flex-col ${
                     isOwnMessage ? "chat-bubble-primary" : ""
-                  }`}
+                  } ${isActiveMatch ? "ring-2 ring-warning ring-offset-2 ring-offset-base-100" : ""}`}
                 >
                   {message.image && (
                     <img
@@ -147,7 +298,9 @@ const ChatContainer = () => {
                       loading="lazy"
                       onClick={() => setPreviewImageUrl(message.image)}
                       onLoad={() => {
-                        messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
+                        if (!searchQuery.trim()) {
+                          messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
+                        }
                       }}
                       className={`max-w-[200px] sm:max-w-[240px] max-h-64 w-full object-cover rounded-md cursor-pointer hover:opacity-90 transition-opacity ${
                         message.text ? "mb-2" : ""
@@ -156,7 +309,7 @@ const ChatContainer = () => {
                   )}
                   {message.text && (
                     <p className="break-words whitespace-pre-wrap text-sm sm:text-base">
-                      {message.text}
+                      {renderHighlightedText(message.text, searchQuery)}
                     </p>
                   )}
                 </div>

@@ -1,9 +1,9 @@
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft, Search, X } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
 import { useShallow } from "zustand/react/shallow";
 
-const ChatHeader = () => {
+const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
   const { selectedUser, setSelectedUser, typingUsers } = useChatStore(
     useShallow((s) => ({
       selectedUser: s.selectedUser,
@@ -57,15 +57,31 @@ const ChatHeader = () => {
           </div>
         </div>
 
-        {/* Close button on desktop */}
-        <button
-          type="button"
-          onClick={() => setSelectedUser(null)}
-          aria-label="Close chat"
-          className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
-        >
-          <X className="size-5" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {onToggleSearch && (
+            <button
+              type="button"
+              onClick={onToggleSearch}
+              aria-label="Search messages"
+              aria-pressed={isSearchOpen}
+              className={`btn btn-ghost btn-sm btn-circle ${
+                isSearchOpen ? "bg-base-200 text-primary" : ""
+              }`}
+            >
+              <Search className="size-4 sm:size-5" />
+            </button>
+          )}
+
+          {/* Close button on desktop */}
+          <button
+            type="button"
+            onClick={() => setSelectedUser(null)}
+            aria-label="Close chat"
+            className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
       </div>
     </div>
   );

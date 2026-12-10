@@ -61,6 +61,47 @@ export const getMessages = async (req, res) => {
   }
 };
 
+export const searchMessages = async (req, res) => {
+  try {
+    const { id: userToChatId } = req.params;
+    const myId = req.user._id;
+
+    if (!mongoose.Types.ObjectId.isValid(userToChatId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    const queryText = typeof req.query?.q === "string" ? req.query.q.trim() : "";
+    if (!queryText) {
+      return res.status(400).json({ message: "Search query is required" });
+    }
+
+    if (queryText.length > 100) {
+      return res.status(400).json({ message: "Search query cannot exceed 100 characters" });
+    }
+
+    const escapedQuery = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const matches = await Message.find({
+      $and: [
+        {
+          $or: [
+            { senderId: myId, receiverId: userToChatId },
+            { senderId: userToChatId, receiverId: myId },
+          ],
+        },
+        { text: { $regex: escapedQuery, $options: "i" } },
+      ],
+    })
+      .sort({ createdAt: 1 })
+      .limit(100);
+
+    res.status(200).json(matches);
+  } catch (error) {
+    console.error("Error in searchMessages controller:", error.message);
+    res.status(500).json({ message: "Internal server error", error: "Internal server error" });
+  }
+};
+
 export const markMessagesAsSeen = async (req, res) => {
   try {
     const { id: senderId } = req.params;

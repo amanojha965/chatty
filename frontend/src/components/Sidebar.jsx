@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useChatStore } from "../store/useChatStore";
 import { useAuthStore } from "../store/useAuthStore";
 import SidebarSkeleton from "./skeletons/SidebarSkeleton";
-import { RefreshCw, Users } from "lucide-react";
+import { RefreshCw, Search, Users, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 const Sidebar = () => {
@@ -20,6 +20,7 @@ const Sidebar = () => {
 
   const onlineUsers = useAuthStore((s) => s.onlineUsers);
   const [showOnlineOnly, setShowOnlineOnly] = useState(false);
+  const [contactSearch, setContactSearch] = useState("");
 
   useEffect(() => {
     getUsers();
@@ -32,10 +33,14 @@ const Sidebar = () => {
     [users, onlineSet]
   );
 
-  const filteredUsers = useMemo(
-    () => (showOnlineOnly ? users.filter((user) => onlineSet.has(user._id)) : users),
-    [users, onlineSet, showOnlineOnly]
-  );
+  const filteredUsers = useMemo(() => {
+    const query = contactSearch.trim().toLowerCase();
+    return users.filter((user) => {
+      if (showOnlineOnly && !onlineSet.has(user._id)) return false;
+      if (query && !user.fullName?.toLowerCase().includes(query)) return false;
+      return true;
+    });
+  }, [users, onlineSet, showOnlineOnly, contactSearch]);
 
   if (isUsersLoading) return <SidebarSkeleton />;
 
@@ -49,6 +54,28 @@ const Sidebar = () => {
         <div className="flex items-center gap-2">
           <Users className="size-6" />
           <span className="font-medium">Contacts</span>
+        </div>
+
+        <div className="mt-3 relative">
+          <Search className="size-4 text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={contactSearch}
+            onChange={(e) => setContactSearch(e.target.value)}
+            placeholder="Search contacts..."
+            aria-label="Search contacts"
+            className="input input-bordered input-sm w-full pl-9 pr-8"
+          />
+          {contactSearch && (
+            <button
+              type="button"
+              onClick={() => setContactSearch("")}
+              aria-label="Clear contact search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
@@ -115,7 +142,11 @@ const Sidebar = () => {
 
             {filteredUsers.length === 0 && (
               <div className="text-center text-base-content/60 py-6 px-4 text-sm">
-                {showOnlineOnly ? "No online users" : "No contacts found"}
+                {contactSearch.trim()
+                  ? "No matching contacts"
+                  : showOnlineOnly
+                  ? "No online users"
+                  : "No contacts found"}
               </div>
             )}
           </>
