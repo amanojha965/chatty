@@ -12,6 +12,8 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+export const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
@@ -33,24 +35,28 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const ext = MIME_TO_EXT[file.mimetype] || path.extname(file.originalname).toLowerCase() || ".img";
+    const mime = typeof file.mimetype === "string" ? file.mimetype.toLowerCase() : "";
+    const rawExt = path.extname(file.originalname || "").toLowerCase();
+    const ext = MIME_TO_EXT[mime] || rawExt || ".img";
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, `${uniqueSuffix}${ext}`);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+  const mime = typeof file.mimetype === "string" ? file.mimetype.toLowerCase() : "";
+  if (ALLOWED_MIME_TYPES.has(mime)) {
     cb(null, true);
   } else {
     cb(new Error("Only JPEG, PNG, WebP, or GIF image files are allowed"), false);
   }
 };
 
+/** Multer middleware configured for validated profile image uploads up to 5MB. */
 const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
+    fileSize: MAX_PROFILE_IMAGE_BYTES,
   },
   fileFilter,
 });

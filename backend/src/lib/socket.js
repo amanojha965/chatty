@@ -27,7 +27,13 @@ const io = new Server(server, {
 // Track active socket IDs per userId to support multiple tabs/devices cleanly
 const userSocketMap = new Map(); // Map<string, Set<string>>
 
+/**
+ * Parses a raw Cookie request header into a decoded key-value map.
+ * @param {string} [cookieHeader] Raw Cookie header string.
+ * @returns {Record<string, string>} Parsed cookie map.
+ */
 function parseCookies(cookieHeader = "") {
+  if (typeof cookieHeader !== "string" || !cookieHeader) return {};
   return cookieHeader.split(";").reduce((acc, part) => {
     const idx = part.indexOf("=");
     if (idx > -1) {
@@ -45,10 +51,23 @@ function parseCookies(cookieHeader = "") {
   }, {});
 }
 
+/**
+ * Returns the Socket.IO room ID (userId) when the user has at least one active socket.
+ * @param {string | import("mongoose").Types.ObjectId} userId Target user ID.
+ * @returns {string | undefined} Room identifier if online, otherwise undefined.
+ */
 export function getReceiverSocketId(userId) {
   const key = userId ? String(userId) : "";
   const sockets = userSocketMap.get(key);
   return sockets && sockets.size > 0 ? key : undefined;
+}
+
+/**
+ * Returns the list of currently online user IDs with active socket connections.
+ * @returns {string[]} Array of online user IDs.
+ */
+export function getOnlineUserIds() {
+  return Array.from(userSocketMap.keys());
 }
 
 io.use(async (socket, next) => {
@@ -88,21 +107,26 @@ io.on("connection", (socket) => {
   }
   userSocketMap.get(userId).add(socket.id);
 
-  io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+  io.emit("getOnlineUsers", getOnlineUserIds());
 
   socket.on("typing", ({ receiverId } = {}) => {
     if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) return;
-    io.to(String(receiverId)).emit("userTyping", { senderId: userId });
+    const targetId = String(receiverId);
+    if (targetId === userId) return;
+    io.to(targetId).emit("userTyping", { senderId: userId });
   });
 
   socket.on("stopTyping", ({ receiverId } = {}) => {
     if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) return;
-    io.to(String(receiverId)).emit("userStopTyping", { senderId: userId });
+    const targetId = String(receiverId);
+    if (targetId === userId) return;
+    io.to(targetId).emit("userStopTyping", { senderId: userId });
   });
 
   socket.on("markMessagesAsSeen", async ({ senderId } = {}) => {
     try {
       if (!senderId || !mongoose.Types.ObjectId.isValid(senderId)) return;
+      if (String(senderId) === userId) return;
       const seenAt = new Date();
       const result = await Message.updateMany(
         { senderId, receiverId: userId, seen: { $ne: true } },
@@ -128,7 +152,11 @@ io.on("connection", (socket) => {
         userSocketMap.delete(userId);
       }
     }
-    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+    io.emit("getOnlineUsers", getOnlineUserIds());
+  });
+
+  socket.on("error", (error) => {
+    console.error("Socket client error:", error?.message || "Unknown error");
   });
 });
 

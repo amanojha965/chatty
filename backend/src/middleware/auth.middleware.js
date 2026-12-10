@@ -1,10 +1,15 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import { getCookieOptions } from "../lib/utils.js";
 
+/**
+ * Verifies the HttpOnly JWT cookie and attaches the authenticated user to req.user.
+ * Clears stale auth cookies automatically when tokens are invalid or expired.
+ */
 export const protectRoute = async (req, res, next) => {
   try {
-    const token = req.cookies?.jwt;
+    const token = typeof req.cookies?.jwt === "string" ? req.cookies.jwt.trim() : "";
 
     if (!token) {
       return res.status(401).json({ message: "Unauthorized - No Token Provided" });
@@ -17,7 +22,7 @@ export const protectRoute = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    if (!decoded || !decoded.userId) {
+    if (!decoded?.userId || !mongoose.Types.ObjectId.isValid(decoded.userId)) {
       res.clearCookie("jwt", getCookieOptions(req));
       return res.status(401).json({ message: "Unauthorized - Invalid Token" });
     }

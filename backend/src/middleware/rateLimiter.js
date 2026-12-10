@@ -1,9 +1,12 @@
 import rateLimit from "express-rate-limit";
 
-// General API limiter
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+/** General rate limiter for API routes (300 requests per 15 minutes per IP). */
 export const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 300, // max 300 API requests per IP per 15 minutes
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    max: 300,
+    skip: (req) => req.path === "/health",
     message: {
         success: false,
         message: "Too many requests, please try again later",
@@ -12,10 +15,10 @@ export const apiLimiter = rateLimit({
     legacyHeaders: false,
 });
 
-// Strict limiter for auth routes (login/signup)
+/** Strict rate limiter for login and signup endpoints (20 attempts per 15 minutes per IP). */
 export const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 20, // max 20 auth attempts per IP per 15 minutes
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    max: 20,
     message: {
         success: false,
         message: "Too many authentication attempts, try again after 15 minutes",

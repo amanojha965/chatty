@@ -6,11 +6,13 @@ import { useChatStore } from "./useChatStore";
 
 const BASE_URL = import.meta.env.MODE === "development" ? "http://localhost:5001" : "/";
 
+/** Zustand store managing authenticated user session, profile updates, and Socket.IO lifecycle. */
 export const useAuthStore = create((set, get) => ({
   authUser: null,
   isSigningUp: false,
   isLoggingIn: false,
   isUpdatingProfile: false,
+  isLoggingOut: false,
   isCheckingAuth: true,
   onlineUsers: [],
   socket: null,
@@ -26,6 +28,7 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  /** Verifies current session cookie against /auth/check and connects socket if authenticated. */
   checkAuth: async () => {
     try {
       const res = await axiosInstance.get("/auth/check");
@@ -48,7 +51,7 @@ export const useAuthStore = create((set, get) => ({
     try {
       const res = await axiosInstance.post("/auth/signup", data);
       set({ authUser: res.data });
-      toast.success("Account created successfully");
+      toast.success("Account created successfully", { id: "auth-status" });
       get().connectSocket();
       return true;
     } catch (error) {
@@ -64,7 +67,7 @@ export const useAuthStore = create((set, get) => ({
     try {
       const res = await axiosInstance.post("/auth/login", data);
       set({ authUser: res.data });
-      toast.success("Logged in successfully");
+      toast.success("Logged in successfully", { id: "auth-status" });
 
       get().connectSocket();
       return true;
@@ -77,18 +80,20 @@ export const useAuthStore = create((set, get) => ({
   },
 
   logout: async () => {
+    if (get().isLoggingOut) return;
+    set({ isLoggingOut: true });
     try {
       await axiosInstance.post("/auth/logout");
-      toast.success("Logged out successfully");
+      toast.success("Logged out successfully", { id: "auth-status" });
     } catch (error) {
       if (error.response?.status !== 401) {
-        toast.error(getApiErrorMessage(error));
+        toast.error(getApiErrorMessage(error), { id: "auth-status" });
         return;
       }
     } finally {
       get().disconnectSocket();
       useChatStore.getState().resetChatState();
-      set({ authUser: null });
+      set({ authUser: null, isLoggingOut: false });
     }
   },
 
@@ -112,9 +117,10 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  /** Establishes or reconnects the authenticated Socket.IO client for the active user. */
   connectSocket: () => {
     const { authUser, socket: existingSocket } = get();
-    if (!authUser) return;
+    if (!authUser?._id) return;
 
     if (existingSocket) {
       if (!existingSocket.connected && !existingSocket.active) {

@@ -6,32 +6,38 @@ import { Eye, EyeOff, Loader2, Lock, Mail, MessageSquare } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
 
+/** Authentication page allowing existing users to sign in with email and password. */
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+  const [fieldErrors, setFieldErrors] = useState({ email: "", password: "" });
   const { login, isLoggingIn } = useAuthStore(
     useShallow((s) => ({ login: s.login, isLoggingIn: s.isLoggingIn }))
   );
 
   const validateForm = () => {
     const trimmedEmail = formData.email.trim();
+    const nextErrors = { email: "", password: "" };
+
     if (!trimmedEmail) {
-      toast.error("Email is required");
-      return false;
+      nextErrors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
+      nextErrors.email = "Please enter a valid email address";
     }
-    if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
-      toast.error("Please enter a valid email address");
-      return false;
-    }
+
     if (!formData.password) {
-      toast.error("Password is required");
-      return false;
+      nextErrors.password = "Password is required";
+    } else if (formData.password.length < 6) {
+      nextErrors.password = "Password must be at least 6 characters";
     }
-    if (formData.password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+
+    setFieldErrors(nextErrors);
+    const firstError = nextErrors.email || nextErrors.password;
+    if (firstError) {
+      toast.error(firstError);
       return false;
     }
     return true;
@@ -80,13 +86,25 @@ const LoginPage = () => {
                   id="login-email"
                   type="email"
                   autoComplete="email"
-                  className="input input-bordered w-full pl-10"
+                  autoFocus
+                  disabled={isLoggingIn}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+                  className={`input input-bordered w-full pl-10 ${fieldErrors.email ? "input-error" : ""}`}
                   maxLength={50}
                   placeholder="you@example.com"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
+                  }}
                 />
               </div>
+              {fieldErrors.email && (
+                <p id="login-email-error" className="text-xs text-error mt-1">
+                  {fieldErrors.email}
+                </p>
+              )}
               <p className="text-xs text-base-content/60 mt-1">
                 {formData.email.length}/50 characters
               </p>
@@ -104,11 +122,17 @@ const LoginPage = () => {
                   id="login-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  className="input input-bordered w-full pl-10 pr-10"
+                  disabled={isLoggingIn}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+                  className={`input input-bordered w-full pl-10 pr-10 ${fieldErrors.password ? "input-error" : ""}`}
                   maxLength={20}
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: "" }));
+                  }}
                 />
                 <button
                   type="button"
@@ -123,6 +147,11 @@ const LoginPage = () => {
                   )}
                 </button>
               </div>
+              {fieldErrors.password && (
+                <p id="login-password-error" className="text-xs text-error mt-1">
+                  {fieldErrors.password}
+                </p>
+              )}
               <p className="text-xs text-base-content/60 mt-1">
                 {formData.password.length}/20 characters
               </p>

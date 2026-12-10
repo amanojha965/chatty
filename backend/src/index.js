@@ -7,11 +7,11 @@ import path from "path";
 import { fileURLToPath } from "url";
 import mongoose from "mongoose";
 
-import { connectDB } from "./lib/db.js";
+import { connectDB, disconnectDB } from "./lib/db.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import authRoutes from "./routes/auth.route.js";
 import messageRoutes from "./routes/message.route.js";
-import { app, server } from "./lib/socket.js";
+import { app, io, server } from "./lib/socket.js";
 
 const PORT = process.env.PORT || 5001;
 const __filename = fileURLToPath(import.meta.url);
@@ -33,6 +33,8 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   next();
 });
 
@@ -52,6 +54,8 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "ok",
     db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -110,5 +114,28 @@ const startServer = async () => {
     process.exit(1);
   }
 };
+
+let isShuttingDown = false;
+const gracefulShutdown = async (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`${signal} received, shutting down gracefully...`);
+  try {
+    await new Promise((resolve) => io.close(resolve));
+    await new Promise((resolve) => server.close(resolve));
+    await disconnectDB();
+    process.exit(0);
+  } catch (error) {
+    console.error("Error during graceful shutdown:", error.message);
+    process.exit(1);
+  }
+};
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 
 startServer();

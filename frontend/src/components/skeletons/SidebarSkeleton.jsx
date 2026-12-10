@@ -1,6 +1,7 @@
 import { Users } from "lucide-react";
 import { useChatStore } from "../../store/useChatStore";
 
+/** Loading skeleton placeholder shown while the contacts sidebar loads. */
 const SidebarSkeleton = () => {
   const selectedUser = useChatStore((s) => s.selectedUser);
   // Create 8 skeleton items
@@ -8,6 +9,9 @@ const SidebarSkeleton = () => {
 
   return (
     <aside
+      role="status"
+      aria-busy="true"
+      aria-label="Loading contacts"
       className={`${
         selectedUser ? "hidden md:flex" : "flex"
       } h-full w-full md:w-72 border-r border-base-300 flex-col transition-all duration-200 shrink-0`}

@@ -3,21 +3,17 @@ import { useAuthStore } from "../store/useAuthStore";
 import { Camera, Mail, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
+import { IMAGE_ACCEPT_TYPES } from "../constants";
+import { validateImageFile } from "../lib/utils";
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
-
+/** User profile page displaying account metadata and avatar upload controls. */
 const ProfilePage = () => {
-  const { authUser, isUpdatingProfile, updateProfile } = useAuthStore(
+  const { authUser, isUpdatingProfile, updateProfile, isSocketConnected } = useAuthStore(
     useShallow((s) => ({
       authUser: s.authUser,
       isUpdatingProfile: s.isUpdatingProfile,
       updateProfile: s.updateProfile,
+      isSocketConnected: s.isSocketConnected,
     }))
   );
   const [selectedImg, setSelectedImg] = useState(null);
@@ -34,14 +30,9 @@ const ProfilePage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size should be less than 5MB");
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
       e.target.value = "";
       return;
     }
@@ -82,6 +73,7 @@ const ProfilePage = () => {
               <label
                 htmlFor="avatar-upload"
                 aria-label="Upload profile photo"
+                title="Upload profile photo"
                 className={`
                   absolute bottom-0 right-0 
                   bg-base-content hover:scale-105
@@ -95,7 +87,7 @@ const ProfilePage = () => {
                   type="file"
                   id="avatar-upload"
                   className="hidden"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  accept={IMAGE_ACCEPT_TYPES}
                   onChange={handleImageUpload}
                   disabled={isUpdatingProfile}
                 />
@@ -133,7 +125,21 @@ const ProfilePage = () => {
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between py-2 border-b border-base-content/15">
                 <span>Member Since</span>
-                <span>{authUser?.createdAt?.split("T")[0] || "N/A"}</span>
+                <span>
+                  {authUser?.createdAt
+                    ? new Date(authUser.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "N/A"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-2 border-b border-base-content/15">
+                <span>Realtime Connection</span>
+                <span className={`font-medium ${isSocketConnected ? "text-success" : "text-warning"}`}>
+                  {isSocketConnected ? "Connected" : "Reconnecting"}
+                </span>
               </div>
               <div className="flex items-center justify-between py-2">
                 <span>Account Status</span>

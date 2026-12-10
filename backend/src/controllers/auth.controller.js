@@ -1,9 +1,18 @@
 import { generateToken, getCookieOptions } from "../lib/utils.js";
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
-import cloudinary from "../lib/cloudinary.js";
+import cloudinary, { isCloudinaryConfigured } from "../lib/cloudinary.js";
 import fs from "fs/promises";
 
+const serializeUser = (user) => ({
+  _id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  profilePic: user.profilePic,
+  createdAt: user.createdAt,
+});
+
+/** Registers a new user account, hashes the password, and issues a JWT cookie. */
 export const signup = async (req, res) => {
   let { fullName, email, password } = req.body;
 
@@ -11,7 +20,7 @@ export const signup = async (req, res) => {
     fullName = typeof fullName === "string" ? fullName.trim() : "";
     email = typeof email === "string" ? email.toLowerCase().trim() : "";
 
-    if (!fullName || !email || !password) {
+    if (!fullName || !email || typeof password !== "string" || !password) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
@@ -35,13 +44,7 @@ export const signup = async (req, res) => {
     await newUser.save();
     generateToken(newUser._id, res);
 
-    res.status(201).json({
-      _id: newUser._id,
-      fullName: newUser.fullName,
-      email: newUser.email,
-      profilePic: newUser.profilePic,
-      createdAt: newUser.createdAt,
-    });
+    res.status(201).json(serializeUser(newUser));
   } catch (error) {
     if (error.code === 11000) {
       return res.status(400).json({ message: "Email already exists" });
@@ -51,12 +54,13 @@ export const signup = async (req, res) => {
   }
 };
 
+/** Authenticates user credentials and issues an HttpOnly JWT cookie. */
 export const login = async (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim() : "";
   const password = req.body?.password;
 
   try {
-    if (!email || !password) {
+    if (!email || typeof password !== "string" || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
@@ -73,19 +77,14 @@ export const login = async (req, res) => {
 
     generateToken(user._id, res);
 
-    res.status(200).json({
-      _id: user._id,
-      fullName: user.fullName,
-      email: user.email,
-      profilePic: user.profilePic,
-      createdAt: user.createdAt,
-    });
+    res.status(200).json(serializeUser(user));
   } catch (error) {
     console.error("Error in login controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
+/** Clears the active authentication cookie to sign the user out. */
 export const logout = (req, res) => {
   try {
     res.clearCookie("jwt", getCookieOptions(req));
@@ -96,6 +95,7 @@ export const logout = (req, res) => {
   }
 };
 
+/** Uploads an updated avatar image to Cloudinary and cleans up the local temp file. */
 export const updateProfile = async (req, res) => {
   const filePath = req.file?.path;
   try {
@@ -103,6 +103,10 @@ export const updateProfile = async (req, res) => {
 
     if (!req.file) {
       return res.status(400).json({ message: "Profile pic is required" });
+    }
+
+    if (!isCloudinaryConfigured()) {
+      return res.status(503).json({ message: "Image upload service is not configured" });
     }
 
     const uploadResponse = await cloudinary.uploader.upload(filePath, {
@@ -131,8 +135,12 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+/** Returns the authenticated user attached by protectRoute middleware. */
 export const checkAuth = (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
     res.status(200).json(req.user);
   } catch (error) {
     console.error("Error in checkAuth controller:", error.message);

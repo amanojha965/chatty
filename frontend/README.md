@@ -1,8 +1,34 @@
-# React + Vite
+# Chatty Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 18 + Vite client application for the Chatty real-time messaging platform.
 
-Currently, two official plugins are available:
+## Development Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```shell
+# Start Vite dev server (proxies /api in axios client to http://localhost:5001/api)
+npm run dev
+
+# Run ESLint across src/
+npm run lint
+
+# Build production bundle to dist/
+npm run build
+
+# Preview built bundle locally
+npm run preview
+```
+
+## Directory Layout
+
+- `src/components/` — Chat workspace UI (`Sidebar`, `ChatHeader`, `ChatContainer`, `MessageInput`, `Navbar`, skeletons)
+- `src/pages/` — Route views (`HomePage`, `LoginPage`, `SignUpPage`, `ProfilePage`, `SettingsPage`)
+- `src/store/` — Zustand state stores
+- `src/lib/` — Axios client configuration and date/validation utilities
+- `src/constants/` — Shared theme list, upload limits, and emoji presets
+
+## State & Networking
+
+- `useAuthStore` manages session verification (`/api/auth/check`), sign-up/login/logout, profile avatar updates, and the authenticated Socket.IO client lifecycle.
+- `useChatStore` manages contact fetching, chronological conversation history, typing indicators, and read receipts.
+- `useThemeStore` persists the active DaisyUI theme in `localStorage` with safe fallback handling.
+- `src/lib/axios.js` configures `withCredentials: true`, a 15-second request timeout, automatic `401` session-expiration handling, and readable error extraction.

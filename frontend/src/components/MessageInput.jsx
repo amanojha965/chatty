@@ -3,24 +3,10 @@ import { useChatStore } from "../store/useChatStore";
 import { Image, Loader2, Send, Smile, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
+import { EMOJI_LIST, IMAGE_ACCEPT_TYPES, MAX_MESSAGE_LENGTH } from "../constants";
+import { validateImageFile } from "../lib/utils";
 
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
-
-const EMOJI_LIST = [
-  "😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊",
-  "😇", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎",
-  "🤩", "🥳", "🤔", "🤗", "😴", "😮", "😢", "😭",
-  "😡", "👍", "👎", "👏", "🙌", "🙏", "🤝", "❤️",
-  "🔥", "✨", "🎉", "💯", "🚀", "👀", "💬", "✅",
-];
-
+/** Conversation message composer supporting text, image previews, typing events, and emoji insertion. */
 const MessageInput = () => {
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
@@ -31,6 +17,14 @@ const MessageInput = () => {
   const emojiWrapperRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const lastTypingEmitRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const { sendMessage, isSendingMessage, emitTyping, emitStopTyping, selectedUser } =
     useChatStore(
@@ -74,24 +68,24 @@ const MessageInput = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      toast.error("Image size must be less than 5MB");
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
       e.target.value = "";
       return;
     }
 
     const reader = new FileReader();
     reader.onloadend = () => {
-      setImagePreview(reader.result);
+      if (isMountedRef.current) {
+        setImagePreview(reader.result);
+        textInputRef.current?.focus();
+      }
     };
     reader.onerror = () => {
-      toast.error("Failed to read selected image");
+      if (isMountedRef.current) {
+        toast.error("Failed to read selected image");
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -99,6 +93,7 @@ const MessageInput = () => {
   const removeImage = () => {
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    textInputRef.current?.focus();
   };
 
   const handleTextChange = (e) => {
@@ -192,6 +187,7 @@ const MessageInput = () => {
           <button
             type="button"
             aria-label="Toggle emoji picker"
+            title="Emoji picker"
             aria-expanded={showEmojiPicker}
             className={`btn btn-circle btn-sm sm:btn-md btn-ghost ${
               showEmojiPicker ? "text-primary bg-base-200" : "text-base-content/60"
@@ -213,6 +209,7 @@ const MessageInput = () => {
                   <button
                     key={emoji}
                     type="button"
+                    aria-label={`Insert emoji ${emoji}`}
                     onClick={() => handleEmojiSelect(emoji)}
                     className="btn btn-ghost btn-xs h-8 text-lg p-0 hover:bg-base-300"
                   >
@@ -230,7 +227,7 @@ const MessageInput = () => {
             type="text"
             className="w-full input input-bordered rounded-lg input-sm sm:input-md min-w-0"
             placeholder="Type a message..."
-            maxLength={5000}
+            maxLength={MAX_MESSAGE_LENGTH}
             value={text}
             onChange={handleTextChange}
             onBlur={() => emitStopTyping()}
@@ -238,7 +235,7 @@ const MessageInput = () => {
           />
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
+            accept={IMAGE_ACCEPT_TYPES}
             className="hidden"
             ref={fileInputRef}
             onChange={handleImageChange}
@@ -247,6 +244,7 @@ const MessageInput = () => {
           <button
             type="button"
             aria-label="Attach image"
+            title="Attach image"
             className={`btn btn-circle btn-sm sm:btn-md btn-ghost shrink-0 ${
               imagePreview ? "text-emerald-500" : "text-base-content/60"
             }`}
@@ -259,6 +257,7 @@ const MessageInput = () => {
         <button
           type="submit"
           aria-label="Send message"
+          title="Send message"
           className="btn btn-primary btn-sm sm:btn-md btn-circle shrink-0"
           disabled={(!text.trim() && !imagePreview) || isSendingMessage}
         >
@@ -269,6 +268,15 @@ const MessageInput = () => {
           )}
         </button>
       </form>
+      {text.length >= 4000 && (
+        <p
+          className={`text-[11px] text-right mt-1 ${
+            text.length >= 4800 ? "text-warning font-medium" : "text-base-content/50"
+          }`}
+        >
+          {text.length}/{MAX_MESSAGE_LENGTH}
+        </p>
+      )}
     </div>
   );
 };

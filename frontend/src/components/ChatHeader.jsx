@@ -1,9 +1,10 @@
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft, Search, X } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
 import { useShallow } from "zustand/react/shallow";
 
-const ChatHeader = () => {
+/** Active conversation header displaying contact presence, typing indicator, search toggle, and close button. */
+const ChatHeader = ({ isSearchOpen = false, onToggleSearch }) => {
   const { selectedUser, setSelectedUser, typingUsers } = useChatStore(
     useShallow((s) => ({
       selectedUser: s.selectedUser,
@@ -27,6 +28,7 @@ const ChatHeader = () => {
             type="button"
             onClick={() => setSelectedUser(null)}
             aria-label="Back to contacts"
+            title="Back to contacts"
             className="btn btn-ghost btn-sm btn-circle md:hidden shrink-0"
           >
             <ArrowLeft className="size-5" />
@@ -44,28 +46,52 @@ const ChatHeader = () => {
               />
             </div>
             {isOnline && (
-              <span className="absolute bottom-0 right-0 size-2.5 bg-green-500 rounded-full ring-2 ring-base-100" />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 right-0 size-2.5 bg-green-500 rounded-full ring-2 ring-base-100"
+              />
             )}
           </div>
 
           {/* User info */}
           <div className="min-w-0 flex-1">
             <h3 className="font-medium truncate">{selectedUser.fullName}</h3>
-            <p className={`text-xs sm:text-sm ${isTyping ? "text-primary font-medium" : "text-base-content/70"}`}>
+            <p
+              aria-live="polite"
+              className={`text-xs sm:text-sm ${isTyping ? "text-primary font-medium" : "text-base-content/70"}`}
+            >
               {isTyping ? "Typing..." : isOnline ? "Online" : "Offline"}
             </p>
           </div>
         </div>
 
-        {/* Close button on desktop */}
-        <button
-          type="button"
-          onClick={() => setSelectedUser(null)}
-          aria-label="Close chat"
-          className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
-        >
-          <X className="size-5" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {onToggleSearch && (
+            <button
+              type="button"
+              onClick={onToggleSearch}
+              aria-label="Search messages"
+              title="Search messages"
+              aria-pressed={isSearchOpen}
+              className={`btn btn-ghost btn-sm btn-circle ${
+                isSearchOpen ? "bg-base-200 text-primary" : ""
+              }`}
+            >
+              <Search className="size-4 sm:size-5" />
+            </button>
+          )}
+
+          {/* Close button on desktop */}
+          <button
+            type="button"
+            onClick={() => setSelectedUser(null)}
+            aria-label="Close chat"
+            title="Close chat"
+            className="hidden md:inline-flex btn btn-ghost btn-sm btn-circle shrink-0"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
       </div>
     </div>
   );

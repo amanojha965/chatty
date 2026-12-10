@@ -1,11 +1,17 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import { LogOut, MessageSquare, Settings, User } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
+/** Fixed top navigation bar with route highlights and authenticated account actions. */
 const Navbar = () => {
-  const { logout, authUser } = useAuthStore(
-    useShallow((s) => ({ logout: s.logout, authUser: s.authUser }))
+  const { pathname } = useLocation();
+  const { logout, authUser, isLoggingOut } = useAuthStore(
+    useShallow((s) => ({
+      logout: s.logout,
+      authUser: s.authUser,
+      isLoggingOut: s.isLoggingOut,
+    }))
   );
 
   return (
@@ -28,7 +34,10 @@ const Navbar = () => {
             <Link
               to="/settings"
               aria-label="Settings"
-              className="btn btn-sm gap-2 transition-colors"
+              title="Settings"
+              className={`btn btn-sm gap-2 transition-colors ${
+                pathname === "/settings" ? "btn-primary" : ""
+              }`}
             >
               <Settings className="w-4 h-4" />
               <span className="hidden sm:inline">Settings</span>
@@ -36,7 +45,14 @@ const Navbar = () => {
 
             {authUser && (
               <>
-                <Link to="/profile" aria-label="Profile" className="btn btn-sm gap-2">
+                <Link
+                  to="/profile"
+                  aria-label="Profile"
+                  title="Profile"
+                  className={`btn btn-sm gap-2 transition-colors ${
+                    pathname === "/profile" ? "btn-primary" : ""
+                  }`}
+                >
                   <User className="size-4" />
                   <span className="hidden sm:inline">Profile</span>
                 </Link>
@@ -44,7 +60,9 @@ const Navbar = () => {
                 <button
                   type="button"
                   aria-label="Logout"
+                  title="Logout"
                   className="btn btn-sm btn-ghost gap-2"
+                  disabled={isLoggingOut}
                   onClick={logout}
                 >
                   <LogOut className="size-4" />

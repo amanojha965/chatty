@@ -6,6 +6,14 @@ import { useAuthStore } from "./useAuthStore";
 const typingTimeouts = new Map();
 let activeHandlers = null;
 
+const clearTypingTimeout = (userId) => {
+  if (typingTimeouts.has(userId)) {
+    clearTimeout(typingTimeouts.get(userId));
+    typingTimeouts.delete(userId);
+  }
+};
+
+/** Zustand store managing contacts, active conversation messages, typing indicators, and seen receipts. */
 export const useChatStore = create((set, get) => ({
   messages: [],
   users: [],
@@ -16,6 +24,11 @@ export const useChatStore = create((set, get) => ({
   usersError: null,
   messagesError: null,
   typingUsers: [],
+
+  /** Clears cached contact and message fetch errors. */
+  clearErrors: () => {
+    set({ usersError: null, messagesError: null });
+  },
 
   resetChatState: () => {
     typingTimeouts.forEach((timer) => clearTimeout(timer));
@@ -34,6 +47,7 @@ export const useChatStore = create((set, get) => ({
     });
   },
 
+  /** Fetches sidebar contacts excluding the current authenticated user. */
   getUsers: async () => {
     set({ isUsersLoading: true, usersError: null });
     try {
@@ -50,6 +64,7 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  /** Loads chronological message history for the specified contact. */
   getMessages: async (userId) => {
     if (!userId) return;
     set({ isMessagesLoading: true, messagesError: null });
@@ -114,6 +129,9 @@ export const useChatStore = create((set, get) => ({
 
   markMessagesAsSeen: (senderId) => {
     if (!senderId) return;
+    const authUserId = useAuthStore.getState().authUser?._id;
+    if (!authUserId || senderId === authUserId) return;
+
     const socket = useAuthStore.getState().socket;
     if (socket?.connected) {
       socket.emit("markMessagesAsSeen", { senderId });
@@ -131,6 +149,7 @@ export const useChatStore = create((set, get) => ({
     get().unsubscribeFromMessages();
 
     const handleNewMessage = (newMessage) => {
+      if (!newMessage?._id) return;
       const currentSelected = get().selectedUser;
       const authUserId = useAuthStore.getState().authUser?._id;
       if (!currentSelected || !authUserId) return;
@@ -166,9 +185,7 @@ export const useChatStore = create((set, get) => ({
           : [...state.typingUsers, senderId],
       }));
 
-      if (typingTimeouts.has(senderId)) {
-        clearTimeout(typingTimeouts.get(senderId));
-      }
+      clearTypingTimeout(senderId);
       const timer = setTimeout(() => {
         typingTimeouts.delete(senderId);
         set((state) => ({
@@ -180,10 +197,7 @@ export const useChatStore = create((set, get) => ({
 
     const handleUserStopTyping = ({ senderId } = {}) => {
       if (!senderId) return;
-      if (typingTimeouts.has(senderId)) {
-        clearTimeout(typingTimeouts.get(senderId));
-        typingTimeouts.delete(senderId);
-      }
+      clearTypingTimeout(senderId);
       set((state) => ({
         typingUsers: state.typingUsers.filter((id) => id !== senderId),
       }));
@@ -245,7 +259,10 @@ export const useChatStore = create((set, get) => ({
   setSelectedUser: (selectedUser) => {
     const prevSelected = get().selectedUser;
     if (prevSelected?._id !== selectedUser?._id) {
-      set({ selectedUser, messages: [], messagesError: null });
+      if (prevSelected?._id) {
+        clearTypingTimeout(prevSelected._id);
+      }
+      set({ selectedUser, messages: [], messagesError: null, typingUsers: [] });
     } else {
       set({ selectedUser });
     }
