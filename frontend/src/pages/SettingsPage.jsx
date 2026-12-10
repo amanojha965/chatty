@@ -11,20 +11,22 @@ const SettingsPage = () => {
   const { theme, setTheme } = useThemeStore();
 
   return (
-    <div className="h-screen container mx-auto px-4 pt-20 max-w-5xl">
+    <div className="min-h-screen container mx-auto px-4 pt-20 pb-10 max-w-5xl">
       <div className="space-y-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold">Theme</h2>
           <p className="text-sm text-base-content/70">Choose a theme for your chat interface</p>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
           {THEMES.map((t) => (
             <button
               key={t}
+              type="button"
+              aria-pressed={theme === t}
               className={`
                 group flex flex-col items-center gap-1.5 p-2 rounded-lg transition-colors
-                ${theme === t ? "bg-base-200" : "hover:bg-base-200/50"}
+                ${theme === t ? "bg-base-200 ring-1 ring-primary/40" : "hover:bg-base-200/50"}
               `}
               onClick={() => setTheme(t)}
             >
@@ -100,7 +102,11 @@ const SettingsPage = () => {
                       value="This is a preview"
                       readOnly
                     />
-                    <button className="btn btn-primary h-10 min-h-0">
+                    <button
+                      type="button"
+                      aria-label="Send preview message"
+                      className="btn btn-primary h-10 min-h-0"
+                    >
                       <Send size={18} />
                     </button>
                   </div>

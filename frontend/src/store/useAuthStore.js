@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import { axiosInstance } from "../lib/axios.js";
+import { axiosInstance, getApiErrorMessage, setupAxiosInterceptors } from "../lib/axios.js";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
+import { useChatStore } from "./useChatStore";
 
 const BASE_URL = import.meta.env.MODE === "development" ? "http://localhost:5001" : "/";
 
@@ -13,6 +14,17 @@ export const useAuthStore = create((set, get) => ({
   isCheckingAuth: true,
   onlineUsers: [],
   socket: null,
+  isSocketConnected: false,
+
+  handleAuthExpired: () => {
+    const hadSession = Boolean(get().authUser);
+    get().disconnectSocket();
+    useChatStore.getState().resetChatState();
+    set({ authUser: null });
+    if (hadSession) {
+      toast.error("Your session expired. Please sign in again.", { id: "session-expired" });
+    }
+  },
 
   checkAuth: async () => {
     try {
@@ -21,7 +33,10 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       get().connectSocket();
     } catch (error) {
-      console.log("Error in checkAuth:", error);
+      if (error.response?.status !== 401) {
+        console.error("Error in checkAuth:", error);
+      }
+      get().disconnectSocket();
       set({ authUser: null });
     } finally {
       set({ isCheckingAuth: false });
@@ -35,8 +50,10 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       toast.success("Account created successfully");
       get().connectSocket();
+      return true;
     } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      toast.error(getApiErrorMessage(error));
+      return false;
     } finally {
       set({ isSigningUp: false });
     }
@@ -50,8 +67,10 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Logged in successfully");
 
       get().connectSocket();
+      return true;
     } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      toast.error(getApiErrorMessage(error));
+      return false;
     } finally {
       set({ isLoggingIn: false });
     }
@@ -60,11 +79,16 @@ export const useAuthStore = create((set, get) => ({
   logout: async () => {
     try {
       await axiosInstance.post("/auth/logout");
-      set({ authUser: null });
       toast.success("Logged out successfully");
-      get().disconnectSocket();
     } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      if (error.response?.status !== 401) {
+        toast.error(getApiErrorMessage(error));
+        return;
+      }
+    } finally {
+      get().disconnectSocket();
+      useChatStore.getState().resetChatState();
+      set({ authUser: null });
     }
   },
 
@@ -78,32 +102,68 @@ export const useAuthStore = create((set, get) => ({
 
       set({ authUser: res.data });
       toast.success("Profile updated successfully");
+      return res.data;
     } catch (error) {
-      console.log("error in update profile:", error);
-      toast.error(error?.response?.data?.message || "Something went wrong");
+      console.error("Error in update profile:", error);
+      toast.error(getApiErrorMessage(error, "Failed to update profile"));
+      return null;
     } finally {
       set({ isUpdatingProfile: false });
     }
   },
 
   connectSocket: () => {
-    const { authUser } = get();
-    if (!authUser || get().socket?.connected) return;
+    const { authUser, socket: existingSocket } = get();
+    if (!authUser) return;
+
+    if (existingSocket) {
+      if (!existingSocket.connected && !existingSocket.active) {
+        existingSocket.connect();
+      }
+      return;
+    }
 
     const socket = io(BASE_URL, {
-      query: {
-        userId: authUser._id,
-      },
+      withCredentials: true,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
-    socket.connect();
 
-    set({ socket: socket });
+    socket.on("connect", () => {
+      set({ isSocketConnected: true });
+    });
+
+    socket.on("disconnect", () => {
+      set({ isSocketConnected: false });
+    });
+
+    socket.on("connect_error", (err) => {
+      set({ isSocketConnected: false });
+      if (err?.message === "Unauthorized") {
+        socket.io.opts.reconnection = false;
+        get().handleAuthExpired();
+      }
+    });
 
     socket.on("getOnlineUsers", (userIds) => {
-      set({ onlineUsers: userIds });
+      set({ onlineUsers: Array.isArray(userIds) ? userIds : [] });
     });
+
+    set({ socket });
   },
+
   disconnectSocket: () => {
-    if (get().socket?.connected) get().socket.disconnect();
+    const { socket } = get();
+    if (socket) {
+      socket.removeAllListeners();
+      socket.disconnect();
+    }
+    set({ socket: null, onlineUsers: [], isSocketConnected: false });
   },
 }));
+
+setupAxiosInterceptors(() => {
+  useAuthStore.getState().handleAuthExpired();
+});

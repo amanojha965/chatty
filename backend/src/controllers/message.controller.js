@@ -1,18 +1,24 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 
 import cloudinary from "../lib/cloudinary.js";
 import { getReceiverSocketId, io } from "../lib/socket.js";
 
+const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)$/i;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+
 export const getUsersForSidebar = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
-    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("-password");
+    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } })
+      .select("-password")
+      .sort({ fullName: 1 });
 
     res.status(200).json(filteredUsers);
   } catch (error) {
-    console.error("Error in getUsersForSidebar: ", error.message);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error in getUsersForSidebar:", error.message);
+    res.status(500).json({ message: "Internal server error", error: "Internal server error" });
   }
 };
 
@@ -21,17 +27,69 @@ export const getMessages = async (req, res) => {
     const { id: userToChatId } = req.params;
     const myId = req.user._id;
 
+    if (!mongoose.Types.ObjectId.isValid(userToChatId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    const seenAt = new Date();
+    const unseenUpdate = await Message.updateMany(
+      { senderId: userToChatId, receiverId: myId, seen: { $ne: true } },
+      { $set: { seen: true, seenAt } }
+    );
+
+    if (unseenUpdate.modifiedCount > 0) {
+      const senderRoom = getReceiverSocketId(userToChatId);
+      if (senderRoom) {
+        io.to(senderRoom).emit("messagesSeen", {
+          receiverId: myId.toString(),
+          seenAt,
+        });
+      }
+    }
+
     const messages = await Message.find({
       $or: [
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    });
+    }).sort({ createdAt: 1 });
 
     res.status(200).json(messages);
   } catch (error) {
-    console.log("Error in getMessages controller: ", error.message);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error in getMessages controller:", error.message);
+    res.status(500).json({ message: "Internal server error", error: "Internal server error" });
+  }
+};
+
+export const markMessagesAsSeen = async (req, res) => {
+  try {
+    const { id: senderId } = req.params;
+    const myId = req.user._id;
+
+    if (!mongoose.Types.ObjectId.isValid(senderId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    const seenAt = new Date();
+    const result = await Message.updateMany(
+      { senderId, receiverId: myId, seen: { $ne: true } },
+      { $set: { seen: true, seenAt } }
+    );
+
+    if (result.modifiedCount > 0) {
+      const senderRoom = getReceiverSocketId(senderId);
+      if (senderRoom) {
+        io.to(senderRoom).emit("messagesSeen", {
+          receiverId: myId.toString(),
+          seenAt,
+        });
+      }
+    }
+
+    res.status(200).json({ modifiedCount: result.modifiedCount, seenAt });
+  } catch (error) {
+    console.error("Error in markMessagesAsSeen controller:", error.message);
+    res.status(500).json({ message: "Internal server error", error: "Internal server error" });
   }
 };
 
@@ -41,30 +99,73 @@ export const sendMessage = async (req, res) => {
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
 
+    if (!mongoose.Types.ObjectId.isValid(receiverId)) {
+      return res.status(400).json({ message: "Invalid receiver ID" });
+    }
+
+    const receiverExists = await User.exists({ _id: receiverId });
+    if (!receiverExists) {
+      return res.status(404).json({ message: "Recipient user not found" });
+    }
+
+    const trimmedText = typeof text === "string" ? text.trim() : "";
+
+    if (!trimmedText && !image) {
+      return res.status(400).json({ message: "Message text or image is required" });
+    }
+
+    if (trimmedText.length > 5000) {
+      return res.status(400).json({ message: "Message cannot exceed 5000 characters" });
+    }
+
     let imageUrl;
     if (image) {
-      // Upload base64 image to cloudinary
-      const uploadResponse = await cloudinary.uploader.upload(image);
+      if (typeof image !== "string") {
+        return res.status(400).json({ message: "Invalid image payload" });
+      }
+
+      const match = image.match(BASE64_IMAGE_REGEX);
+      if (!match) {
+        return res.status(400).json({
+          message: "Invalid image format. Only PNG, JPEG, WebP, and GIF images are allowed",
+        });
+      }
+
+      const base64Data = match[2];
+      const estimatedBytes = Math.ceil((base64Data.length * 3) / 4);
+      if (estimatedBytes > MAX_IMAGE_BYTES) {
+        return res.status(400).json({ message: "Image size must be less than 5MB" });
+      }
+
+      const uploadResponse = await cloudinary.uploader.upload(image, {
+        folder: "chatty/messages",
+        resource_type: "image",
+      });
       imageUrl = uploadResponse.secure_url;
     }
 
     const newMessage = new Message({
       senderId,
       receiverId,
-      text,
+      text: trimmedText || undefined,
       image: imageUrl,
     });
 
     await newMessage.save();
 
-    const receiverSocketId = getReceiverSocketId(receiverId);
-    if (receiverSocketId) {
-      io.to(receiverSocketId).emit("newMessage", newMessage);
+    const receiverRoom = getReceiverSocketId(receiverId);
+    if (receiverRoom) {
+      io.to(receiverRoom).emit("newMessage", newMessage);
+    }
+
+    const senderRoom = getReceiverSocketId(senderId.toString());
+    if (senderRoom && senderRoom !== receiverRoom) {
+      io.to(senderRoom).emit("newMessage", newMessage);
     }
 
     res.status(201).json(newMessage);
   } catch (error) {
-    console.log("Error in sendMessage controller: ", error.message);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error in sendMessage controller:", error.message);
+    res.status(500).json({ message: "Failed to send message", error: "Internal server error" });
   }
 };

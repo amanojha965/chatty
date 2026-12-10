@@ -1,0 +1,224 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+
+import { registerSchema, loginSchema } from "../src/schemas/user.schemas.js";
+import { validate } from "../src/middleware/validate.middleware.js";
+import { getCookieOptions, generateToken } from "../src/lib/utils.js";
+import { protectRoute } from "../src/middleware/auth.middleware.js";
+import {
+  getMessages,
+  markMessagesAsSeen,
+  sendMessage,
+} from "../src/controllers/message.controller.js";
+import { getReceiverSocketId } from "../src/lib/socket.js";
+import User from "../src/models/user.model.js";
+
+function createMockRes(req = {}) {
+  const res = {
+    req,
+    statusCode: 200,
+    body: null,
+    cookies: [],
+    clearedCookies: [],
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    },
+    cookie(name, value, options) {
+      this.cookies.push({ name, value, options });
+      return this;
+    },
+    clearCookie(name, options) {
+      this.clearedCookies.push({ name, options });
+      return this;
+    },
+  };
+  return res;
+}
+
+describe("Validation schemas and middleware", () => {
+  it("normalizes email and trims fullName on registerSchema", () => {
+    const { error, value } = registerSchema.validate({
+      fullName: "  Alice Smith  ",
+      email: "  Alice@Example.COM  ",
+      password: "Password#1",
+      extraField: "should-be-stripped",
+    }, { stripUnknown: true });
+
+    assert.equal(error, undefined);
+    assert.equal(value.fullName, "Alice Smith");
+    assert.equal(value.email, "alice@example.com");
+    assert.equal(value.extraField, undefined);
+  });
+
+  it("rejects whitespace-only fullName and weak password", () => {
+    const { error } = registerSchema.validate(
+      { fullName: "   ", email: "bad", password: "weak" },
+      { abortEarly: false }
+    );
+    assert.ok(error);
+    assert.ok(error.details.length >= 3);
+  });
+
+  it("validate middleware populates both message and errors on failure", () => {
+    const mw = validate(loginSchema);
+    const req = { body: { email: "not-an-email", password: "123" } };
+    const res = createMockRes(req);
+    let nextCalled = false;
+
+    mw(req, res, () => {
+      nextCalled = true;
+    });
+
+    assert.equal(nextCalled, false);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+    assert.ok(typeof res.body.message === "string" && res.body.message.length > 0);
+    assert.ok(Array.isArray(res.body.errors) && res.body.errors.length >= 2);
+  });
+});
+
+describe("Cookie security and JWT helpers", () => {
+  it("sets secure: false on localhost HTTP and secure: true on production HTTPS domains", () => {
+    const prevEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = "production";
+      const localOpts = getCookieOptions({
+        hostname: "localhost",
+        secure: false,
+        headers: {},
+      });
+      assert.equal(localOpts.httpOnly, true);
+      assert.equal(localOpts.sameSite, "strict");
+      assert.equal(localOpts.secure, false);
+
+      const prodHttpsOpts = getCookieOptions({
+        hostname: "chatty.onrender.com",
+        secure: false,
+        headers: { "x-forwarded-proto": "https" },
+      });
+      assert.equal(prodHttpsOpts.secure, true);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it("generateToken signs JWT and sets jwt cookie", () => {
+    const prevSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "unit-test-secret";
+    try {
+      const req = { hostname: "localhost", secure: false, headers: {} };
+      const res = createMockRes(req);
+      const token = generateToken("507f1f77bcf86cd799439011", res);
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      assert.equal(decoded.userId, "507f1f77bcf86cd799439011");
+      assert.equal(res.cookies.length, 1);
+      assert.equal(res.cookies[0].name, "jwt");
+      assert.equal(res.cookies[0].options.httpOnly, true);
+    } finally {
+      process.env.JWT_SECRET = prevSecret;
+    }
+  });
+});
+
+describe("protectRoute middleware", () => {
+  it("returns 401 when no token is provided", async () => {
+    const req = { cookies: {} };
+    const res = createMockRes(req);
+    let nextCalled = false;
+
+    await protectRoute(req, res, () => {
+      nextCalled = true;
+    });
+
+    assert.equal(nextCalled, false);
+    assert.equal(res.statusCode, 401);
+  });
+
+  it("returns 401 and clears cookie for expired or invalid JWT", async () => {
+    const prevSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "unit-test-secret";
+    try {
+      const expired = jwt.sign({ userId: "507f1f77bcf86cd799439011" }, process.env.JWT_SECRET, {
+        expiresIn: -5,
+      });
+
+      for (const token of [expired, "malformed.jwt.token"]) {
+        const req = { cookies: { jwt: token }, hostname: "localhost", headers: {} };
+        const res = createMockRes(req);
+        await protectRoute(req, res, () => {});
+        assert.equal(res.statusCode, 401);
+        assert.equal(res.clearedCookies.length, 1);
+      }
+    } finally {
+      process.env.JWT_SECRET = prevSecret;
+    }
+  });
+});
+
+describe("Message controller input guards and socket lookup", () => {
+  it("rejects invalid ObjectIds in getMessages, markMessagesAsSeen, and sendMessage with 400", async () => {
+    const fakeUserId = new mongoose.Types.ObjectId();
+
+    const res1 = createMockRes();
+    await getMessages({ params: { id: "not-an-id" }, user: { _id: fakeUserId } }, res1);
+    assert.equal(res1.statusCode, 400);
+
+    const res2 = createMockRes();
+    await markMessagesAsSeen({ params: { id: "not-an-id" }, user: { _id: fakeUserId } }, res2);
+    assert.equal(res2.statusCode, 400);
+
+    const res3 = createMockRes();
+    await sendMessage(
+      { params: { id: "not-an-id" }, body: { text: "hi" }, user: { _id: fakeUserId } },
+      res3
+    );
+    assert.equal(res3.statusCode, 400);
+  });
+
+  it("rejects empty text and invalid base64 image payloads", async () => {
+    const origExists = User.exists;
+    User.exists = async () => ({ _id: new mongoose.Types.ObjectId() });
+    try {
+      const validId = new mongoose.Types.ObjectId().toString();
+      const senderId = new mongoose.Types.ObjectId();
+
+      const emptyRes = createMockRes();
+      await sendMessage(
+        { params: { id: validId }, body: { text: "   " }, user: { _id: senderId } },
+        emptyRes
+      );
+      assert.equal(emptyRes.statusCode, 400);
+
+      const longRes = createMockRes();
+      await sendMessage(
+        { params: { id: validId }, body: { text: "a".repeat(5001) }, user: { _id: senderId } },
+        longRes
+      );
+      assert.equal(longRes.statusCode, 400);
+
+      const badImgRes = createMockRes();
+      await sendMessage(
+        {
+          params: { id: validId },
+          body: { image: "data:text/plain;base64,SGVsbG8=" },
+          user: { _id: senderId },
+        },
+        badImgRes
+      );
+      assert.equal(badImgRes.statusCode, 400);
+    } finally {
+      User.exists = origExists;
+    }
+  });
+
+  it("getReceiverSocketId returns undefined for offline users", () => {
+    assert.equal(getReceiverSocketId("507f1f77bcf86cd799439011"), undefined);
+  });
+});

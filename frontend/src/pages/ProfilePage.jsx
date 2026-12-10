@@ -2,9 +2,24 @@ import { useEffect, useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
 import { Camera, Mail, User } from "lucide-react";
 import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
 const ProfilePage = () => {
-  const { authUser, isUpdatingProfile, updateProfile } = useAuthStore();
+  const { authUser, isUpdatingProfile, updateProfile } = useAuthStore(
+    useShallow((s) => ({
+      authUser: s.authUser,
+      isUpdatingProfile: s.isUpdatingProfile,
+      updateProfile: s.updateProfile,
+    }))
+  );
   const [selectedImg, setSelectedImg] = useState(null);
 
   useEffect(() => {
@@ -16,45 +31,57 @@ const ProfilePage = () => {
   }, [selectedImg]);
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      return toast.error("Please select an image file");
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
+      e.target.value = "";
+      return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      return toast.error("Image size should be less than 5MB");
+      toast.error("Image size should be less than 5MB");
+      e.target.value = "";
+      return;
     }
 
-    setSelectedImg(URL.createObjectURL(file));
+    const previewUrl = URL.createObjectURL(file);
+    setSelectedImg(previewUrl);
 
     const formData = new FormData();
     formData.append("profilePic", file);
 
-    await updateProfile(formData);
+    const updated = await updateProfile(formData);
+    if (!updated) {
+      setSelectedImg(null);
+    }
+    e.target.value = "";
   };
 
   return (
-    <div className="h-screen pt-20">
+    <div className="min-h-screen pt-20 pb-8">
       <div className="max-w-2xl mx-auto p-4 py-8">
-        <div className="bg-base-300 rounded-xl p-6 space-y-8">
+        <div className="bg-base-300 rounded-xl p-6 space-y-8 shadow-sm">
           <div className="text-center">
-            <h1 className="text-2xl font-semibold ">Profile</h1>
-            <p className="mt-2">Your profile information</p>
+            <h1 className="text-2xl font-semibold">Profile</h1>
+            <p className="mt-2 text-base-content/70">Your profile information</p>
           </div>
 
           {/* avatar upload section */}
-
           <div className="flex flex-col items-center gap-4">
             <div className="relative">
               <img
-                src={selectedImg || authUser.profilePic || "/avatar.png"}
-                alt="Profile"
-                className="size-32 rounded-full object-cover border-4 "
+                src={selectedImg || authUser?.profilePic || "/avatar.png"}
+                alt={authUser?.fullName || "Profile"}
+                onError={(e) => {
+                  e.currentTarget.src = "/avatar.png";
+                }}
+                className="size-32 rounded-full object-cover border-4 border-base-100"
               />
               <label
                 htmlFor="avatar-upload"
+                aria-label="Upload profile photo"
                 className={`
                   absolute bottom-0 right-0 
                   bg-base-content hover:scale-105
@@ -68,45 +95,49 @@ const ProfilePage = () => {
                   type="file"
                   id="avatar-upload"
                   className="hidden"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   onChange={handleImageUpload}
                   disabled={isUpdatingProfile}
                 />
               </label>
             </div>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-base-content/60 text-center">
               {isUpdatingProfile ? "Uploading..." : "Click the camera icon to update your photo"}
             </p>
           </div>
 
           <div className="space-y-6">
             <div className="space-y-1.5">
-              <div className="text-sm text-zinc-400 flex items-center gap-2">
+              <div className="text-sm text-base-content/60 flex items-center gap-2">
                 <User className="w-4 h-4" />
                 Full Name
               </div>
-              <p className="px-4 py-2.5 bg-base-200 rounded-lg border">{authUser?.fullName}</p>
+              <p className="px-4 py-2.5 bg-base-200 rounded-lg border border-base-content/15 break-words">
+                {authUser?.fullName}
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-sm text-zinc-400 flex items-center gap-2">
+              <div className="text-sm text-base-content/60 flex items-center gap-2">
                 <Mail className="w-4 h-4" />
                 Email Address
               </div>
-              <p className="px-4 py-2.5 bg-base-200 rounded-lg border">{authUser?.email}</p>
+              <p className="px-4 py-2.5 bg-base-200 rounded-lg border border-base-content/15 break-all">
+                {authUser?.email}
+              </p>
             </div>
           </div>
 
-          <div className="mt-6 bg-base-300 rounded-xl p-6">
-            <h2 className="text-lg font-medium  mb-4">Account Information</h2>
+          <div className="mt-6 bg-base-200 rounded-xl p-6">
+            <h2 className="text-lg font-medium mb-4">Account Information</h2>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-zinc-700">
+              <div className="flex items-center justify-between py-2 border-b border-base-content/15">
                 <span>Member Since</span>
-                <span>{authUser.createdAt?.split("T")[0]}</span>
+                <span>{authUser?.createdAt?.split("T")[0] || "N/A"}</span>
               </div>
               <div className="flex items-center justify-between py-2">
                 <span>Account Status</span>
-                <span className="text-green-500">Active</span>
+                <span className="text-green-500 font-medium">Active</span>
               </div>
             </div>
           </div>

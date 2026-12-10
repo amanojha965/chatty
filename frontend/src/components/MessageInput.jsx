@@ -1,24 +1,97 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChatStore } from "../store/useChatStore";
-import { Image, Send, X } from "lucide-react";
+import { Image, Loader2, Send, Smile, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
+
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+const EMOJI_LIST = [
+  "😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊",
+  "😇", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎",
+  "🤩", "🥳", "🤔", "🤗", "😴", "😮", "😢", "😭",
+  "😡", "👍", "👎", "👏", "🙌", "🙏", "🤝", "❤️",
+  "🔥", "✨", "🎉", "💯", "🚀", "👀", "💬", "✅",
+];
 
 const MessageInput = () => {
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
   const fileInputRef = useRef(null);
-  const { sendMessage } = useChatStore();
+  const textInputRef = useRef(null);
+  const emojiWrapperRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+  const lastTypingEmitRef = useRef(0);
+
+  const { sendMessage, isSendingMessage, emitTyping, emitStopTyping, selectedUser } =
+    useChatStore(
+      useShallow((s) => ({
+        sendMessage: s.sendMessage,
+        isSendingMessage: s.isSendingMessage,
+        emitTyping: s.emitTyping,
+        emitStopTyping: s.emitStopTyping,
+        selectedUser: s.selectedUser,
+      }))
+    );
+
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      emitStopTyping();
+    };
+  }, [selectedUser?._id, emitStopTyping]);
+
+  useEffect(() => {
+    if (!showEmojiPicker) return;
+    const handleClickOutside = (e) => {
+      if (emojiWrapperRef.current && !emojiWrapperRef.current.contains(e.target)) {
+        setShowEmojiPicker(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowEmojiPicker(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showEmojiPicker]);
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      toast.error("Please select a PNG, JPEG, WebP, or GIF image");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      toast.error("Image size must be less than 5MB");
+      e.target.value = "";
       return;
     }
 
     const reader = new FileReader();
     reader.onloadend = () => {
       setImagePreview(reader.result);
+    };
+    reader.onerror = () => {
+      toast.error("Failed to read selected image");
     };
     reader.readAsDataURL(file);
   };
@@ -28,40 +101,85 @@ const MessageInput = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const handleTextChange = (e) => {
+    const nextValue = e.target.value;
+    setText(nextValue);
+
+    if (nextValue.trim()) {
+      const now = Date.now();
+      if (now - lastTypingEmitRef.current > 1200) {
+        emitTyping();
+        lastTypingEmitRef.current = now;
+      }
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = setTimeout(() => {
+        emitStopTyping();
+      }, 2000);
+    } else {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      emitStopTyping();
+    }
+  };
+
+  const handleEmojiSelect = (emoji) => {
+    const input = textInputRef.current;
+    if (input && typeof input.selectionStart === "number") {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const updated = text.slice(0, start) + emoji + text.slice(end);
+      setText(updated);
+      requestAnimationFrame(() => {
+        input.focus();
+        const cursor = start + emoji.length;
+        input.setSelectionRange(cursor, cursor);
+      });
+    } else {
+      setText((prev) => prev + emoji);
+    }
+    emitTyping();
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      emitStopTyping();
+    }, 2000);
+  };
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!text.trim() && !imagePreview) return;
+    if ((!text.trim() && !imagePreview) || isSendingMessage) return;
 
-    try {
-      await sendMessage({
-        text: text.trim(),
-        image: imagePreview,
-      });
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    emitStopTyping();
+    setShowEmojiPicker(false);
 
-      // Clear form
+    const sent = await sendMessage({
+      text: text.trim(),
+      image: imagePreview,
+    });
+
+    if (sent) {
       setText("");
       setImagePreview(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch (error) {
-      console.error("Failed to send message:", error);
     }
   };
 
   return (
-    <div className="p-4 w-full">
+    <div className="p-3 sm:p-4 w-full border-t border-base-300 bg-base-100 shrink-0 relative">
       {imagePreview && (
         <div className="mb-3 flex items-center gap-2">
           <div className="relative">
             <img
               src={imagePreview}
               alt="Preview"
-              className="w-20 h-20 object-cover rounded-lg border border-zinc-700"
+              className="w-20 h-20 object-cover rounded-lg border border-base-300"
             />
             <button
               onClick={removeImage}
+              aria-label="Remove selected image"
               className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-base-300
-              flex items-center justify-center"
+              flex items-center justify-center shadow"
               type="button"
+              disabled={isSendingMessage}
             >
               <X className="size-3" />
             </button>
@@ -69,18 +187,58 @@ const MessageInput = () => {
         </div>
       )}
 
-      <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-        <div className="flex-1 flex gap-2">
+      <form onSubmit={handleSendMessage} className="flex items-center gap-1.5 sm:gap-2">
+        <div className="relative" ref={emojiWrapperRef}>
+          <button
+            type="button"
+            aria-label="Toggle emoji picker"
+            aria-expanded={showEmojiPicker}
+            className={`btn btn-circle btn-sm sm:btn-md btn-ghost ${
+              showEmojiPicker ? "text-primary bg-base-200" : "text-base-content/60"
+            }`}
+            onClick={() => setShowEmojiPicker((prev) => !prev)}
+            disabled={isSendingMessage}
+          >
+            <Smile className="size-5" />
+          </button>
+
+          {showEmojiPicker && (
+            <div
+              role="dialog"
+              aria-label="Emoji picker"
+              className="absolute bottom-full left-0 mb-2 z-30 w-64 sm:w-72 p-2.5 rounded-xl bg-base-200 border border-base-300 shadow-xl"
+            >
+              <div className="grid grid-cols-8 gap-1">
+                {EMOJI_LIST.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => handleEmojiSelect(emoji)}
+                    className="btn btn-ghost btn-xs h-8 text-lg p-0 hover:bg-base-300"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 flex items-center gap-1.5 sm:gap-2 min-w-0">
           <input
+            ref={textInputRef}
             type="text"
-            className="w-full input input-bordered rounded-lg input-sm sm:input-md"
+            className="w-full input input-bordered rounded-lg input-sm sm:input-md min-w-0"
             placeholder="Type a message..."
+            maxLength={5000}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={handleTextChange}
+            onBlur={() => emitStopTyping()}
+            disabled={isSendingMessage}
           />
           <input
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="hidden"
             ref={fileInputRef}
             onChange={handleImageChange}
@@ -88,19 +246,27 @@ const MessageInput = () => {
 
           <button
             type="button"
-            className={`hidden sm:flex btn btn-circle
-                     ${imagePreview ? "text-emerald-500" : "text-zinc-400"}`}
+            aria-label="Attach image"
+            className={`btn btn-circle btn-sm sm:btn-md btn-ghost shrink-0 ${
+              imagePreview ? "text-emerald-500" : "text-base-content/60"
+            }`}
             onClick={() => fileInputRef.current?.click()}
+            disabled={isSendingMessage}
           >
-            <Image size={20} />
+            <Image className="size-5" />
           </button>
         </div>
         <button
           type="submit"
-          className="btn btn-sm btn-circle"
-          disabled={!text.trim() && !imagePreview}
+          aria-label="Send message"
+          className="btn btn-primary btn-sm sm:btn-md btn-circle shrink-0"
+          disabled={(!text.trim() && !imagePreview) || isSendingMessage}
         >
-          <Send size={22} />
+          {isSendingMessage ? (
+            <Loader2 className="size-4 sm:size-5 animate-spin" />
+          ) : (
+            <Send className="size-4 sm:size-5" />
+          )}
         </button>
       </form>
     </div>

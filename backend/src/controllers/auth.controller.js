@@ -1,14 +1,15 @@
-import { generateToken } from "../lib/utils.js";
+import { generateToken, getCookieOptions } from "../lib/utils.js";
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import cloudinary from "../lib/cloudinary.js";
-import fs from "fs";
+import fs from "fs/promises";
 
 export const signup = async (req, res) => {
   let { fullName, email, password } = req.body;
 
   try {
-    email = email.toLowerCase().trim();
+    fullName = typeof fullName === "string" ? fullName.trim() : "";
+    email = typeof email === "string" ? email.toLowerCase().trim() : "";
 
     if (!fullName || !email || !password) {
       return res.status(400).json({ message: "All fields are required" });
@@ -31,29 +32,34 @@ export const signup = async (req, res) => {
       password: hashedPassword,
     });
 
-    if (newUser) {
-      // generate jwt token here
-      generateToken(newUser._id, res);
-      await newUser.save();
+    await newUser.save();
+    generateToken(newUser._id, res);
 
-      res.status(201).json({
-        _id: newUser._id,
-        fullName: newUser.fullName,
-        email: newUser.email,
-        profilePic: newUser.profilePic,
-      });
-    } else {
-      res.status(400).json({ message: "Invalid user data" });
-    }
+    res.status(201).json({
+      _id: newUser._id,
+      fullName: newUser.fullName,
+      email: newUser.email,
+      profilePic: newUser.profilePic,
+      createdAt: newUser.createdAt,
+    });
   } catch (error) {
-    console.log("Error in signup controller", error.message);
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+    console.error("Error in signup controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
 export const login = async (req, res) => {
-  const { email, password } = req.body;
+  const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim() : "";
+  const password = req.body?.password;
+
   try {
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -72,41 +78,37 @@ export const login = async (req, res) => {
       fullName: user.fullName,
       email: user.email,
       profilePic: user.profilePic,
+      createdAt: user.createdAt,
     });
   } catch (error) {
-    console.log("Error in login controller", error.message);
+    console.error("Error in login controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
 export const logout = (req, res) => {
   try {
-    res.cookie("jwt", "", { maxAge: 0 });
+    res.clearCookie("jwt", getCookieOptions(req));
     res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
-    console.log("Error in logout controller", error.message);
+    console.error("Error in logout controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
 export const updateProfile = async (req, res) => {
+  const filePath = req.file?.path;
   try {
     const userId = req.user._id;
 
     if (!req.file) {
-      console.log("No file received in request");
       return res.status(400).json({ message: "Profile pic is required" });
     }
 
-    console.log("Uploading file to cloudinary:", req.file.path);
-    const uploadResponse = await cloudinary.uploader.upload(req.file.path);
-    console.log("Cloudinary upload successful:", uploadResponse.secure_url);
-
-    // delete local file after upload to cloudinary
-    if (fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-      console.log("Local file deleted:", req.file.path);
-    }
+    const uploadResponse = await cloudinary.uploader.upload(filePath, {
+      folder: "chatty/profiles",
+      resource_type: "image",
+    });
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
@@ -114,10 +116,18 @@ export const updateProfile = async (req, res) => {
       { new: true }
     ).select("-password");
 
+    if (!updatedUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
     res.status(200).json(updatedUser);
   } catch (error) {
-    console.log("Error in update profile controller:", error);
-    res.status(500).json({ message: "Internal server error", error: error.message });
+    console.error("Error in update profile controller:", error.message);
+    res.status(500).json({ message: "Failed to upload profile image" });
+  } finally {
+    if (filePath) {
+      await fs.unlink(filePath).catch(() => {});
+    }
   }
 };
 
@@ -125,7 +135,7 @@ export const checkAuth = (req, res) => {
   try {
     res.status(200).json(req.user);
   } catch (error) {
-    console.log("Error in checkAuth controller", error.message);
+    console.error("Error in checkAuth controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
