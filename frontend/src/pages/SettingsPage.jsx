@@ -20,7 +20,7 @@ const SettingsPage = () => {
   }, [themeQuery]);
 
   return (
-    <div className="min-h-screen container mx-auto px-4 pt-20 pb-10 max-w-5xl">
+    <div className="flex-1 container mx-auto px-3 sm:px-4 py-6 sm:py-10 max-w-5xl min-w-0">
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-col gap-1">
@@ -38,16 +38,16 @@ const SettingsPage = () => {
               onChange={(e) => setThemeQuery(e.target.value)}
               placeholder="Filter themes..."
               aria-label="Filter themes"
-              className="input input-bordered input-sm w-full pl-9 pr-8"
+              className="input input-bordered input-sm h-10 sm:h-9 w-full pl-9 pr-10"
             />
             {themeQuery && (
               <button
                 type="button"
                 onClick={() => setThemeQuery("")}
                 aria-label="Clear theme filter"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+                className="absolute right-1 top-1/2 -translate-y-1/2 size-9 flex items-center justify-center rounded-md text-base-content/50 hover:text-base-content"
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             )}
           </div>
@@ -96,25 +96,25 @@ const SettingsPage = () => {
         {/* Preview Section */}
         <h3 className="text-lg font-semibold mb-3">Preview</h3>
         <div className="rounded-xl border border-base-300 overflow-hidden bg-base-100 shadow-lg">
-          <div className="p-4 bg-base-200">
+          <div className="p-2.5 sm:p-4 bg-base-200">
             <div className="max-w-lg mx-auto">
               {/* Mock Chat UI */}
               <div className="bg-base-100 rounded-xl shadow-sm overflow-hidden">
                 {/* Chat Header */}
-                <div className="px-4 py-3 border-b border-base-300 bg-base-100">
+                <div className="px-3 sm:px-4 py-3 border-b border-base-300 bg-base-100">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-content font-medium">
+                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-content font-medium shrink-0">
                       J
                     </div>
-                    <div>
-                      <h3 className="font-medium text-sm">John Doe</h3>
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-sm truncate">John Doe</h3>
                       <p className="text-xs text-base-content/70">Online</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Chat Messages */}
-                <div className="p-4 space-y-4 min-h-[200px] max-h-[200px] overflow-y-auto bg-base-100">
+                <div className="p-3 sm:p-4 space-y-4 min-h-[200px] max-h-[200px] overflow-y-auto bg-base-100">
                   {PREVIEW_MESSAGES.map((message) => (
                     <div
                       key={message.id}
@@ -122,11 +122,11 @@ const SettingsPage = () => {
                     >
                       <div
                         className={`
-                          max-w-[80%] rounded-xl p-3 shadow-sm
+                          max-w-[85%] sm:max-w-[80%] rounded-xl p-3 shadow-sm
                           ${message.isSent ? "bg-primary text-primary-content" : "bg-base-200"}
                         `}
                       >
-                        <p className="text-sm">{message.content}</p>
+                        <p className="text-sm break-words">{message.content}</p>
                         <p
                           className={`
                             text-[10px] mt-1.5
@@ -141,11 +141,12 @@ const SettingsPage = () => {
                 </div>
 
                 {/* Chat Input */}
-                <div className="p-4 border-t border-base-300 bg-base-100">
-                  <div className="flex gap-2">
+                <div className="p-3 sm:p-4 border-t border-base-300 bg-base-100">
+                  <div className="flex gap-2 min-w-0">
                     <input
                       type="text"
-                      className="input input-bordered flex-1 text-sm h-10"
+                      aria-label="Preview message input"
+                      className="input input-bordered flex-1 min-w-0 text-sm h-10"
                       placeholder="Type a message..."
                       value="This is a preview"
                       readOnly
@@ -153,7 +154,7 @@ const SettingsPage = () => {
                     <button
                       type="button"
                       aria-label="Send preview message"
-                      className="btn btn-primary h-10 min-h-0"
+                      className="btn btn-primary h-10 min-h-0 shrink-0"
                     >
                       <Send size={18} />
                     </button>

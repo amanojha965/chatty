@@ -74,6 +74,10 @@ const ChatContainer = () => {
   const messageEndRef = useRef(null);
   const messageItemRefs = useRef(new Map());
   const searchInputRef = useRef(null);
+  const closePreviewBtnRef = useRef(null);
+  const lastFocusBeforeModalRef = useRef(null);
+  const shouldAutoScrollRef = useRef(true);
+  const prevLastMessageIdRef = useRef(null);
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -100,6 +104,8 @@ const ChatContainer = () => {
     setSearchQuery("");
     setActiveMatchIndex(0);
     setShowScrollToBottom(false);
+    shouldAutoScrollRef.current = true;
+    prevLastMessageIdRef.current = null;
   }, [selectedUser?._id]);
 
   useEffect(() => {
@@ -129,18 +135,37 @@ const ChatContainer = () => {
   }, [selectedUser?._id, socket, subscribeToMessages, unsubscribeFromMessages]);
 
   useEffect(() => {
-    if (messageEndRef.current && !searchQuery.trim()) {
+    if (searchQuery.trim() || !messageEndRef.current) return;
+    const lastMessage = messages[messages.length - 1];
+    const lastMessageId = lastMessage?._id || null;
+    const hasNewMessage = Boolean(lastMessageId && lastMessageId !== prevLastMessageIdRef.current);
+    prevLastMessageIdRef.current = lastMessageId;
+    const isOwnNewMessage = hasNewMessage && lastMessage.senderId === authUser?._id;
+    if (shouldAutoScrollRef.current || isOwnNewMessage) {
       messageEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, isSelectedUserTyping, searchQuery]);
+  }, [messages, isSelectedUserTyping, searchQuery, authUser?._id]);
 
   useEffect(() => {
     if (!previewImageUrl) return;
+    lastFocusBeforeModalRef.current = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => closePreviewBtnRef.current?.focus());
+
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") setPreviewImageUrl(null);
+      if (e.key === "Escape") {
+        setPreviewImageUrl(null);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      if (lastFocusBeforeModalRef.current instanceof HTMLElement) {
+        lastFocusBeforeModalRef.current.focus();
+      }
+    };
   }, [previewImageUrl]);
 
   const toggleSearch = () => {
@@ -158,10 +183,13 @@ const ChatContainer = () => {
     const el = messagesContainerRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollToBottom(distanceFromBottom > 180);
+    const isNearBottom = distanceFromBottom <= 160;
+    shouldAutoScrollRef.current = isNearBottom;
+    setShowScrollToBottom(!isNearBottom);
   };
 
   const scrollToLatest = () => {
+    shouldAutoScrollRef.current = true;
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -177,7 +205,7 @@ const ChatContainer = () => {
 
   if (isMessagesLoading) {
     return (
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         <ChatHeader isSearchOpen={isSearchOpen} onToggleSearch={toggleSearch} />
         <MessageSkeleton />
         <MessageInput />
@@ -186,11 +214,11 @@ const ChatContainer = () => {
   }
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       <ChatHeader isSearchOpen={isSearchOpen} onToggleSearch={toggleSearch} />
 
       {isSearchOpen && (
-        <div className="px-3 py-2 border-b border-base-300 bg-base-200/70 flex items-center gap-2 shrink-0">
+        <div className="px-2.5 sm:px-3 py-2 border-b border-base-300 bg-base-200/70 flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
           <Search className="size-4 text-base-content/50 shrink-0" />
           <input
             ref={searchInputRef}
@@ -210,7 +238,7 @@ const ChatContainer = () => {
             }}
             placeholder="Search messages in this chat..."
             aria-label="Search messages in conversation"
-            className="input input-bordered input-xs sm:input-sm flex-1 min-w-0"
+            className="input input-bordered input-sm flex-1 min-w-0"
           />
           {searchQuery.trim() && (
             <span className="text-xs text-base-content/70 whitespace-nowrap">
@@ -226,7 +254,7 @@ const ChatContainer = () => {
               disabled={matchingMessageIds.length === 0}
               aria-label="Previous match"
               title="Previous match (Shift+Enter)"
-              className="btn btn-ghost btn-xs btn-square"
+              className="btn btn-ghost btn-square size-9 sm:size-7 min-h-9 min-w-9 sm:min-h-7 sm:min-w-7"
             >
               <ChevronUp className="size-4" />
             </button>
@@ -236,7 +264,7 @@ const ChatContainer = () => {
               disabled={matchingMessageIds.length === 0}
               aria-label="Next match"
               title="Next match (Enter)"
-              className="btn btn-ghost btn-xs btn-square"
+              className="btn btn-ghost btn-square size-9 sm:size-7 min-h-9 min-w-9 sm:min-h-7 sm:min-w-7"
             >
               <ChevronDown className="size-4" />
             </button>
@@ -245,7 +273,7 @@ const ChatContainer = () => {
               onClick={toggleSearch}
               aria-label="Close message search"
               title="Close search (Escape)"
-              className="btn btn-ghost btn-xs btn-square"
+              className="btn btn-ghost btn-square size-9 sm:size-7 min-h-9 min-w-9 sm:min-h-7 sm:min-w-7"
             >
               <X className="size-4" />
             </button>
@@ -257,7 +285,7 @@ const ChatContainer = () => {
       <div
         ref={messagesContainerRef}
         onScroll={handleMessagesScroll}
-        className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3 sm:space-y-4"
       >
         {messagesError ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
@@ -307,7 +335,7 @@ const ChatContainer = () => {
                 className={`chat ${isOwnMessage ? "chat-end" : "chat-start"}`}
               >
                 <div className="chat-image avatar">
-                  <div className="size-9 sm:size-10 rounded-full border border-base-300">
+                  <div className="size-8 sm:size-10 rounded-full border border-base-300 overflow-hidden">
                     <img
                       src={
                         isOwnMessage
@@ -316,6 +344,7 @@ const ChatContainer = () => {
                       }
                       alt={isOwnMessage ? authUser?.fullName || "You" : selectedUser.fullName}
                       onError={(e) => {
+                        e.currentTarget.onerror = null;
                         e.currentTarget.src = "/avatar.png";
                       }}
                     />
@@ -331,28 +360,35 @@ const ChatContainer = () => {
                   </time>
                 </div>
                 <div
-                  className={`chat-bubble max-w-[85%] sm:max-w-[70%] flex flex-col ${
+                  className={`chat-bubble min-w-0 max-w-[85%] sm:max-w-[72%] flex flex-col ${
                     isOwnMessage ? "chat-bubble-primary" : ""
                   } ${isActiveMatch ? "ring-2 ring-warning ring-offset-2 ring-offset-base-100" : ""}`}
                 >
                   {message.image && (
-                    <img
-                      src={message.image}
-                      alt="Attachment"
-                      loading="lazy"
+                    <button
+                      type="button"
                       onClick={() => setPreviewImageUrl(message.image)}
-                      onLoad={() => {
-                        if (!searchQuery.trim()) {
-                          messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
-                        }
-                      }}
-                      className={`max-w-[200px] sm:max-w-[240px] max-h-64 w-full object-cover rounded-md cursor-pointer hover:opacity-90 transition-opacity ${
+                      aria-label="Open full size image preview"
+                      className={`block p-0 border-0 bg-transparent text-left cursor-pointer rounded-md overflow-hidden ${
                         message.text ? "mb-2" : ""
                       }`}
-                    />
+                    >
+                      <img
+                        src={message.image}
+                        alt="Attachment"
+                        loading="lazy"
+                        decoding="async"
+                        onLoad={() => {
+                          if (!searchQuery.trim() && shouldAutoScrollRef.current) {
+                            messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
+                          }
+                        }}
+                        className="w-auto max-w-full sm:max-w-[260px] max-h-64 h-auto object-contain rounded-md hover:opacity-90 transition-opacity"
+                      />
+                    </button>
                   )}
                   {message.text && (
-                    <p className="break-words whitespace-pre-wrap text-sm sm:text-base">
+                    <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-sm sm:text-base leading-relaxed">
                       {renderHighlightedText(message.text, searchQuery)}
                     </p>
                   )}
@@ -388,11 +424,12 @@ const ChatContainer = () => {
         {isSelectedUserTyping && !messagesError && (
           <div className="chat chat-start" aria-label={`${selectedUser.fullName} is typing`}>
             <div className="chat-image avatar">
-              <div className="size-9 sm:size-10 rounded-full border border-base-300">
+              <div className="size-8 sm:size-10 rounded-full border border-base-300 overflow-hidden">
                 <img
                   src={selectedUser.profilePic || "/avatar.png"}
                   alt={selectedUser.fullName}
                   onError={(e) => {
+                    e.currentTarget.onerror = null;
                     e.currentTarget.src = "/avatar.png";
                   }}
                 />
@@ -413,7 +450,7 @@ const ChatContainer = () => {
           onClick={scrollToLatest}
           aria-label="Scroll to latest messages"
           title="Jump to latest messages"
-          className="btn btn-circle btn-sm bg-base-200 border border-base-300 shadow-md absolute bottom-3 right-4 z-10"
+          className="btn btn-circle size-11 sm:size-9 min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 bg-base-200/95 border border-base-300 shadow-md absolute bottom-3 right-3 sm:right-4 z-10"
         >
           <ArrowDown className="size-4" />
         </button>
@@ -424,24 +461,25 @@ const ChatContainer = () => {
 
       {previewImageUrl && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Image attachment preview"
           onClick={() => setPreviewImageUrl(null)}
         >
           <button
+            ref={closePreviewBtnRef}
             type="button"
             aria-label="Close image preview"
-            className="btn btn-circle btn-sm absolute top-4 right-4 bg-base-100 text-base-content border-0"
+            className="btn btn-circle size-11 min-h-11 min-w-11 fixed top-4 right-4 z-10 bg-base-100 text-base-content border-0 shadow-lg"
             onClick={() => setPreviewImageUrl(null)}
           >
-            <X className="size-4" />
+            <X className="size-5" />
           </button>
           <img
             src={previewImageUrl}
             alt="Full size attachment"
-            className="max-h-[85vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+            className="max-h-[85dvh] max-w-[92vw] w-auto h-auto rounded-lg object-contain shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />
         </div>

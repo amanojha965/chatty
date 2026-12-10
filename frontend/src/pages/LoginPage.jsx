@@ -54,9 +54,9 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen pt-16 grid lg:grid-cols-2">
+    <div className="flex-1 grid lg:grid-cols-2 min-w-0">
       {/* Left Side - Form */}
-      <div className="flex flex-col justify-center items-center p-6 sm:p-12">
+      <div className="flex flex-col justify-center items-center p-4 sm:p-12 min-w-0">
         <div className="w-full max-w-md space-y-8">
           {/* Logo */}
           <div className="text-center mb-8">
@@ -125,7 +125,7 @@ const LoginPage = () => {
                   disabled={isLoggingIn}
                   aria-invalid={Boolean(fieldErrors.password)}
                   aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
-                  className={`input input-bordered w-full pl-10 pr-10 ${fieldErrors.password ? "input-error" : ""}`}
+                  className={`input input-bordered w-full pl-10 pr-11 ${fieldErrors.password ? "input-error" : ""}`}
                   maxLength={20}
                   placeholder="••••••••"
                   value={formData.password}
@@ -137,7 +137,7 @@ const LoginPage = () => {
                 <button
                   type="button"
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 w-11 flex items-center justify-center"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (

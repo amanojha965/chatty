@@ -9,15 +9,14 @@ const HomePage = () => {
   const selectedUser = useChatStore((s) => s.selectedUser);
 
   return (
-    <div aria-label="Chat workspace" className="min-h-screen bg-base-200 pt-16 flex flex-col">
-      <div className="flex-1 flex items-center justify-center p-2 sm:p-4">
-        <div className="bg-base-100 rounded-lg shadow-xl w-full max-w-6xl h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-6rem)]">
-          <div className="flex h-full rounded-lg overflow-hidden">
-            <Sidebar />
+    <div
+      aria-label="Chat workspace"
+      className="flex-1 min-h-0 bg-base-200 flex items-stretch md:items-center justify-center p-0 md:p-4"
+    >
+      <div className="bg-base-100 w-full max-w-6xl h-[calc(100dvh-4rem)] md:h-[calc(100dvh-6rem)] md:rounded-xl md:shadow-xl flex min-w-0 overflow-hidden md:border md:border-base-300">
+        <Sidebar />
 
-            {!selectedUser ? <NoChatSelected /> : <ChatContainer />}
-          </div>
-        </div>
+        {!selectedUser ? <NoChatSelected /> : <ChatContainer />}
       </div>
     </div>
   );

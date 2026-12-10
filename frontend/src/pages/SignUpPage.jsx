@@ -15,6 +15,7 @@ const SignUpPage = () => {
     email: "",
     password: "",
   });
+  const [fieldErrors, setFieldErrors] = useState({ fullName: "", email: "", password: "" });
 
   const { signup, isSigningUp } = useAuthStore(
     useShallow((s) => ({ signup: s.signup, isSigningUp: s.isSigningUp }))
@@ -23,34 +24,32 @@ const SignUpPage = () => {
   const validateForm = () => {
     const trimmedName = formData.fullName.trim();
     const trimmedEmail = formData.email.trim();
+    const nextErrors = { fullName: "", email: "", password: "" };
 
     if (!trimmedName) {
-      toast.error("Full name is required");
-      return false;
-    }
-    if (trimmedName.length < 3) {
-      toast.error("Full name must be at least 3 characters");
-      return false;
-    }
-    if (!trimmedEmail) {
-      toast.error("Email is required");
-      return false;
-    }
-    if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
-      toast.error("Invalid email format");
-      return false;
-    }
-    if (!formData.password) {
-      toast.error("Password is required");
-      return false;
+      nextErrors.fullName = "Full name is required";
+    } else if (trimmedName.length < 3) {
+      nextErrors.fullName = "Full name must be at least 3 characters";
     }
 
-    if (formData.password.length < 6 || formData.password.length > 20) {
-      toast.error("Password must be between 6 and 20 characters");
-      return false;
+    if (!trimmedEmail) {
+      nextErrors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(trimmedEmail)) {
+      nextErrors.email = "Invalid email format";
     }
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{6,20}$/.test(formData.password)) {
-      toast.error("Password must contain uppercase, lowercase, number and special character");
+
+    if (!formData.password) {
+      nextErrors.password = "Password is required";
+    } else if (formData.password.length < 6 || formData.password.length > 20) {
+      nextErrors.password = "Password must be between 6 and 20 characters";
+    } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{6,20}$/.test(formData.password)) {
+      nextErrors.password = "Password must contain uppercase, lowercase, number and special character";
+    }
+
+    setFieldErrors(nextErrors);
+    const firstError = nextErrors.fullName || nextErrors.email || nextErrors.password;
+    if (firstError) {
+      toast.error(firstError);
       return false;
     }
 
@@ -70,9 +69,9 @@ const SignUpPage = () => {
   };
 
   return (
-    <div className="min-h-screen pt-16 grid lg:grid-cols-2">
+    <div className="flex-1 grid lg:grid-cols-2 min-w-0">
       {/* left side */}
-      <div className="flex flex-col justify-center items-center p-6 sm:p-12">
+      <div className="flex flex-col justify-center items-center p-4 sm:p-12 min-w-0">
         <div className="w-full max-w-md space-y-8">
           {/* LOGO */}
           <div className="text-center mb-8">
@@ -103,13 +102,23 @@ const SignUpPage = () => {
                   autoComplete="name"
                   autoFocus
                   disabled={isSigningUp}
-                  className="input input-bordered w-full pl-10"
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  aria-describedby={fieldErrors.fullName ? "signup-fullname-error" : undefined}
+                  className={`input input-bordered w-full pl-10 ${fieldErrors.fullName ? "input-error" : ""}`}
                   maxLength={30}
                   placeholder="John Doe"
                   value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, fullName: e.target.value });
+                    if (fieldErrors.fullName) setFieldErrors((prev) => ({ ...prev, fullName: "" }));
+                  }}
                 />
               </div>
+              {fieldErrors.fullName && (
+                <p id="signup-fullname-error" className="text-xs text-error mt-1">
+                  {fieldErrors.fullName}
+                </p>
+              )}
               <p className="text-xs text-base-content/60 mt-1">
                 {formData.fullName.length}/30 characters
               </p>
@@ -128,13 +137,23 @@ const SignUpPage = () => {
                   type="email"
                   autoComplete="email"
                   disabled={isSigningUp}
-                  className="input input-bordered w-full pl-10"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "signup-email-error" : undefined}
+                  className={`input input-bordered w-full pl-10 ${fieldErrors.email ? "input-error" : ""}`}
                   maxLength={50}
                   placeholder="you@example.com"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value.toLowerCase() })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value.toLowerCase() });
+                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
+                  }}
                 />
               </div>
+              {fieldErrors.email && (
+                <p id="signup-email-error" className="text-xs text-error mt-1">
+                  {fieldErrors.email}
+                </p>
+              )}
               <p className="text-xs text-base-content/60 mt-1">
                 {formData.email.length}/50 characters
               </p>
@@ -153,16 +172,21 @@ const SignUpPage = () => {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   disabled={isSigningUp}
-                  className="input input-bordered w-full pl-10 pr-10"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "signup-password-error" : undefined}
+                  className={`input input-bordered w-full pl-10 pr-11 ${fieldErrors.password ? "input-error" : ""}`}
                   maxLength={20}
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: "" }));
+                  }}
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 w-11 flex items-center justify-center"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (
@@ -172,10 +196,15 @@ const SignUpPage = () => {
                   )}
                 </button>
               </div>
+              {fieldErrors.password && (
+                <p id="signup-password-error" className="text-xs text-error mt-1">
+                  {fieldErrors.password}
+                </p>
+              )}
               <div className="text-xs text-base-content/60 mt-1.5 space-y-1">
                 <p>{formData.password.length}/20 characters</p>
                 {formData.password.length > 0 ? (
-                  <ul className="grid grid-cols-2 gap-1 pt-0.5">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-0.5">
                     {[
                       { label: "6-20 characters", met: formData.password.length >= 6 && formData.password.length <= 20 },
                       { label: "Uppercase letter", met: /[A-Z]/.test(formData.password) },
